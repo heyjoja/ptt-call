@@ -1,0 +1,81 @@
+# Plan — ptt-call
+
+**Status:** in progress (Part 1 mostly done; ADR 0001-0009 accepted)
+**Date:** 2026-12-11
+
+## Problem
+In organizational calls and meetings, two things waste time:
+1. One person talks for too long.
+2. People interrupt and talk over each other (double-talk).
+
+Formula 1 team radio solves the second one by design: while one person transmits, the channel
+is locked and nobody else can transmit. We want the same for meetings.
+
+## Goal
+A call where **only one person can speak at a time**, enforced by the system (not by etiquette),
+with a visible limit on how long a turn lasts.
+
+## Core idea: floor control
+The server owns a single "floor" (the talk token) per room. The lock is enforced
+**server-side**: a client that ignores the UI still cannot talk over someone.
+
+- **Take:** the user holds PTT (Space or the on-screen button) -> client sends `take`.
+  Floor free and nobody queued -> granted immediately to the first to press.
+- **Busy:** `take` is denied (only to that user). To wait, the user presses "Request the floor"
+  (`queue`) and joins the FIFO queue. The queue has priority over pressing PTT.
+- **Assign:** when the floor frees, the next in the queue becomes `pending` and has 7 s to press
+  PTT; otherwise they are skipped and the next is assigned (ADR 0006).
+- **Release:** PTT up, turn limit reached, heartbeat lost, or disconnect -> floor freed and handed
+  to the next in the queue.
+- Audio from a non-holder is never forwarded (enforced at the SFU, Part 2).
+
+## Part 1 — PTT (control layer)  [mostly DONE]
+- State machine per room (`floor.py`): `idle -> pending(user, claim deadline) -> holder(user,
+  turn deadline) -> idle | next`, plus a FIFO queue.
+- WebSocket signaling `/ws/{room}?user={name}` (ADR 0005, 0006, 0007). Client -> server:
+  `take | release | queue | cancel | beat`. Server -> clients: `joined | left | granted | queued |
+  assigned | denied | released | expired | skipped | lost | dequeued`, each with a snapshot
+  (`holder`, `pending`, `queue`, `remaining`, `members`).
+- Limits, global via env: `PTT_TURN_LIMIT` (60 s), `PTT_CLAIM_LIMIT` (7 s), `PTT_BEAT_LIMIT` (3 s).
+  The page shows a countdown; the server revokes at expiry.
+- Client (demo page): hold-to-talk key + button, "Request the floor" button, queue list, connected
+  list, status messages. Key events only fire while the tab is focused.
+- Edge cases handled: holder disconnects, lost key-up (heartbeat, ADR 0008, plus window blur),
+  simultaneous presses (one winner, `tests/test_race.py`), duplicate names, bad messages.
+- **Remaining in Part 1:** turn/claim limits per room, and moderators defined at call creation
+  (needs the moderator powers decision and a "create call" step); mic gating on the granted turn
+  arrives with Part 2.
+
+## Part 2 — Audio (media layer)
+- Transport: WebRTC (low latency, NAT traversal, built-in echo cancellation/noise suppression).
+- Codec: Opus, mono voice profile, ~24-32 kbps.
+- Topology: SFU, not P2P mesh. The SFU is also the natural enforcement point: it drops audio
+  packets from anyone who does not hold the floor.
+- Use an existing SFU (LiveKit) and add only the floor-control service on top (Python),
+  instead of writing media routing ourselves. See ADR 0002.
+- Radio feel (optional, later): short "roger" tone on grant/release.
+
+## Milestones (each starts with failing tests, per TDD)
+1. **Floor state machine (DONE 2026-12-11, `src/ptt_call/floor.py`)** — pure logic, no network. Tests: grant, deny, release, expiry,
+   disconnect, race.
+2. **Signaling server (DONE 2026-12-11, `server.py`, `room.py`, `hub.py`, ADR 0005; demo page at `/`, no audio)** — WebSocket events wrapping the state machine.
+3. **Audio spike** — two clients, one room, audio flows only for the floor holder.
+4. **Client UI** — PTT button/hotkey, speaker indicator, countdown, queue. (Basic version exists in the demo page, ADR 0009 E2E; real UI to design.)
+5. **Hardening** — reconnects, (heartbeat DONE 2026-12-11, ADR 0008), load test on one room with ~50 listeners.
+
+## Decisions
+- PTT is only for talking; a "Request the floor" button queues; queue beats pressing PTT; a user assigned from the queue has 7 s to take the turn, else skipped (ADR 0006).
+- Busy floor -> requests are queued (FIFO).
+- Moderators exist only if defined at call creation; otherwise the call has none.
+- Server language: Python (ADR 0003, accepted).
+- Platform: web only (browser client, no desktop/mobile apps).
+- Audio: use an existing SFU, LiveKit (ADR 0002, accepted); we do not build one.
+
+## Open questions
+- Exact moderator powers (take, reassign, skip, remove from queue)?
+- Web client stack (framework, or plain JS + LiveKit JS SDK)?
+- LiveKit self-hosted or LiveKit Cloud?
+- Do we need recording/transcription (affects media topology)?
+
+## Out of scope (for now)
+Video, screen sharing, chat, auth/accounts beyond a room join token.
