@@ -28,5 +28,8 @@ class Roles:
         del self.by_user[target]
         return [("role", target)]
 
+    def is_moderator(self, user: str) -> bool:
+        return user in self.by_user  # main or appointed
+
     def drop(self, user: str) -> None:
         self.by_user.pop(user, None)

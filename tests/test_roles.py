@@ -57,3 +57,10 @@ def test_drop_forgets_the_role() -> None:
     roles.drop("ana")
     roles.drop("nobody")
     assert roles.by_user == {}
+
+
+def test_main_and_appointed_moderators_are_moderators_participants_are_not() -> None:
+    roles = make()
+    roles.appoint("ana", "bob", MEMBERS)
+    assert roles.is_moderator("ana") and roles.is_moderator("bob")
+    assert not roles.is_moderator("cy") and not roles.is_moderator("nobody")

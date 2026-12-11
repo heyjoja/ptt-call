@@ -9,10 +9,19 @@ from fastapi import Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, model_validator
 
 from ptt_call.hub import Hub
+from ptt_call.moderation import Command
 from ptt_call.room import Room
 
 NAME = r"^[A-Za-z0-9_-]{1,32}$"
 NOT_FOUND, FORBIDDEN, NAME_TAKEN = 4404, 4403, 4409
+NEEDS = {  # fields each message type must carry
+    "appoint": ("target",),
+    "revoke": ("target",),
+    "give": ("target",),
+    "move": ("target", "index"),
+    "remove": ("target",),
+}
+MODERATION = {"cut", "give", "move", "remove", "limits"}
 
 
 class Member(NamedTuple):
@@ -30,13 +39,21 @@ def member(
 
 
 class ClientMsg(BaseModel):
-    type: Literal["take", "release", "queue", "cancel", "beat", "appoint", "revoke"]
+    type: Literal[
+        "take", "release", "queue", "cancel", "beat",
+        "appoint", "revoke", "cut", "give", "move", "remove", "limits",
+    ]  # fmt: skip
     target: str | None = Field(default=None, pattern=NAME)
+    index: int | None = None
+    turn: float | None = Field(default=None, gt=0)
+    claim: float | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
-    def _moderation_needs_a_target(self) -> Self:
-        if self.type in ("appoint", "revoke") and self.target is None:
-            raise ValueError("target required")
+    def _has_what_the_message_needs(self) -> Self:
+        if any(getattr(self, f) is None for f in NEEDS.get(self.type, ())):
+            raise ValueError("missing field")
+        if self.type == "limits" and self.turn is None and self.claim is None:
+            raise ValueError("limits needs turn and/or claim")
         return self
 
 
@@ -46,6 +63,9 @@ async def _dispatch(room: Room, user: str, msg: ClientMsg) -> None:
         await room.appoint(user, target, now)
     elif msg.type == "revoke":
         await room.revoke(user, target, now)
+    elif msg.type in MODERATION:
+        cmd = Command(msg.type, target, msg.index or 0, msg.turn, msg.claim)
+        await room.mod.run(user, cmd, now)
     else:
         await room.handle(user, msg.type, now)
 

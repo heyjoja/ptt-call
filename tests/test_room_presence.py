@@ -19,6 +19,7 @@ def test_join_sends_snapshot_with_members() -> None:
             "remaining": None,
             "members": ["ana"],
             "roles": {},
+            "limits": {"turn": 60, "claim": 7.0},
         }
     ]
 

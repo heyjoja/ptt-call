@@ -1,6 +1,6 @@
 # 0010 - The meeting creator is the main moderator
 
-**Status:** accepted; slices 1-2 implemented (meetings, roles, appoint/revoke, floor powers as pure logic); server messages and UI controls not yet
+**Status:** accepted; slices 1-3 implemented (meetings, roles, appoint/revoke, floor powers, server messages); UI controls not yet
 **Date:** 2026-12-11
 **Spec:** plan.md (Part 1)
 **Deciders:** José Martínez
@@ -46,7 +46,7 @@ are and where they come from.
 - **Roles belong to the live connection**: when someone leaves they lose it, so a later namesake
   is a plain participant (names are not identity). Appointments therefore do not survive a refresh.
 - Meetings live in memory with no expiry (marked `shortcut:` in `Hub.create`).
-- Not done yet: server messages for the powers (slice 3) and UI controls (slice 4).
+- Not done yet: UI controls (slice 4).
 
 ## Implementation notes (slice 2, 2026-12-11): powers in `ModeratedFloor`
 `ModeratedFloor(Floor)` in `moderated_floor.py`; pure logic, no authorization (slice 3 checks
@@ -60,6 +60,21 @@ the caller's role). Semantics chosen:
   (`dequeued`). Neither touches the speaker or the pending user (use `cut`).
 - `set_limits(turn_limit, claim_limit)`: validated, applies to turns and claim windows that start
   afterwards; the running turn keeps its deadline.
+
+## Implementation notes (slice 3, 2026-12-11): server messages
+- Client messages: `cut`, `give {target}`, `move {target, index}`, `remove {target}`,
+  `limits {turn?, claim?}` (seconds, > 0, at least one). Missing or invalid fields get `{"type":
+  "error"}` and the connection stays open.
+- Authorization: `Moderation.run` (`moderation.py`) allows only the main moderator and appointed
+  moderators (`Roles.is_moderator`); anyone else gets `forbidden`, private to them, and nothing
+  changes. Roles die with the connection, so powers do too.
+- Events broadcast to everyone: `cut` (user = who lost the floor), `moved`, `dequeued`, `limits`
+  (user = the moderator), plus the usual `assigned` when the floor passes on.
+- `give` ignores a target who is not connected (never queue a ghost).
+- Limits are per meeting (each room owns its floor); every snapshot carries `limits: {turn,
+  claim}`. The environment values remain the defaults for new meetings.
+- Naming: JSON uses `index`; internally `Command.position`, because a NamedTuple field called
+  `index` shadows `tuple.index`.
 
 ## Alternatives Considered
 
