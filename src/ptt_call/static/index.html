@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ptt-call demo</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font: 16px system-ui, sans-serif; max-width: 28rem; margin: 2rem auto; padding: 0 1rem; }
+  input, button { font: inherit; padding: .5rem; }
+  #ptt { width: 100%; height: 6rem; margin: 1rem 0; font-size: 1.25rem; user-select: none; touch-action: none; }
+  #ptt.talking { background: #2e7d32; color: #fff; }
+  #ptt:disabled, #queue:disabled { opacity: .5; }
+  #ptt.turn { outline: 4px solid #f9a825; }
+  .card { border: 1px solid #8884; border-radius: .5rem; padding: .75rem; margin: .5rem 0; }
+  ul { margin: .25rem 0; padding-left: 1.25rem; }
+  ol { margin: .25rem 0; padding-left: 1.25rem; }
+</style>
+</head>
+<body>
+<h1>ptt-call</h1>
+<form id="join">
+  <input id="room" value="demo" aria-label="Room" size="8">
+  <input id="user" placeholder="your name" aria-label="Name" size="10" required>
+  <button>Join</button>
+</form>
+<button id="ptt" disabled>Hold to talk (or hold Space)</button>
+<button id="queue" disabled>Request the floor</button>
+<div class="card">Speaking: <b id="holder">nobody</b> <span id="timer"></span></div>
+<div class="card">Queue: <ol id="queue-list"></ol></div>
+<div class="card">Connected (<span id="count">0</span>): <ul id="members"></ul></div>
+<div id="status" role="status"></div>
+<script>
+let ws, deadline = null, mine = { holder: false, pending: false, queued: false };
+const $ = (id) => document.getElementById(id);
+const send = (type) => ws && ws.readyState === 1 && ws.send(JSON.stringify({ type }));
+const me = () => $("user").value;
+let pressed = false;
+const MSG = { lost: "Connection lost: your turn ended.", denied: "Floor is busy: press “Request the floor” to join the queue.", skipped: "Turn skipped.", expired: "Turn over." };
+
+$("join").onsubmit = (e) => {
+  e.preventDefault();
+  const q = new URLSearchParams({ user: me() });
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${encodeURIComponent($("room").value)}?${q}`);
+  ws.onopen = () => { $("ptt").disabled = $("queue").disabled = false; $("status").textContent = "connected"; };
+  ws.onclose = (ev) => { $("ptt").disabled = $("queue").disabled = true; $("status").textContent = ev.code === 4409 ? "name already taken" : "disconnected"; };
+  ws.onmessage = (ev) => render(JSON.parse(ev.data));
+};
+
+function render(m) {
+  if (m.type === "error") return;
+  const who = (u) => (u === me() ? "you" : u);
+  mine = { holder: m.holder === me(), pending: m.pending === me(), queued: m.queue.includes(me()) };
+  $("holder").textContent = m.holder ? who(m.holder) : m.pending ? `nobody (${who(m.pending)} must take the turn)` : "nobody";
+  deadline = m.remaining == null ? null : performance.now() / 1000 + m.remaining;
+  $("queue-list").replaceChildren(...m.queue.map((u) => Object.assign(document.createElement("li"), { textContent: who(u) })));
+  const mark = (u) => (u === m.holder ? " (speaking)" : u === m.pending ? " (taking the turn)" : m.queue.includes(u) ? " (waiting)" : "");
+  $("members").replaceChildren(...m.members.map((u) => Object.assign(document.createElement("li"), { textContent: who(u) + mark(u) })));
+  $("count").textContent = m.members.length;
+  $("ptt").classList.toggle("talking", mine.holder);
+  $("ptt").classList.toggle("turn", mine.pending);
+  const waiting = !mine.holder && !mine.pending && (m.queue.length > 0 || m.pending);
+  $("ptt").textContent = mine.pending ? "Your turn: hold to talk" : waiting ? "Waiting for the queue" : "Hold to talk (or hold Space)";
+  $("queue").textContent = mine.queued || mine.pending ? "Leave the queue" : "Request the floor";
+  const own = m.user === me();
+  $("status").textContent = mine.pending ? "Your turn! Hold Space (or the button) to talk." : (own && MSG[m.type]) || "";
+}
+
+setInterval(() => {
+  const left = deadline == null ? null : Math.max(0, deadline - performance.now() / 1000).toFixed(0);
+  $("timer").textContent = left == null ? "" : mine.pending ? `— ${left}s to take the turn` : `${left}s left`;
+}, 250);
+
+const ptt = $("ptt");
+const down = () => { pressed = true; send("take"); };
+const up = () => { pressed = false; send("release"); };
+ptt.onpointerdown = down;
+ptt.onpointerup = ptt.onpointerleave = up;
+setInterval(() => pressed && send("beat"), 1000);  // server drops the floor if these stop (ADR 0008)
+addEventListener("blur", () => pressed && up());  // keyup never arrives once the window loses focus
+$("queue").onclick = (e) => { send(mine.queued || mine.pending ? "cancel" : "queue"); e.currentTarget.blur(); };
+const isSpace = (e) => e.code === "Space" && e.target.tagName !== "INPUT";
+addEventListener("keydown", (e) => { if (isSpace(e)) { e.preventDefault(); if (!e.repeat) down(); } });
+addEventListener("keyup", (e) => { if (isSpace(e)) { e.preventDefault(); up(); } });
+</script>
+</body>
+</html>
