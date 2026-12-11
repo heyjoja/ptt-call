@@ -1,6 +1,6 @@
 # 0010 - The meeting creator is the main moderator
 
-**Status:** accepted; slice 1 implemented (create meeting, roles, appoint/revoke); moderator powers over the floor not yet
+**Status:** accepted; slices 1-2 implemented (meetings, roles, appoint/revoke, floor powers as pure logic); server messages and UI controls not yet
 **Date:** 2026-12-11
 **Spec:** plan.md (Part 1)
 **Deciders:** José Martínez
@@ -46,8 +46,20 @@ are and where they come from.
 - **Roles belong to the live connection**: when someone leaves they lose it, so a later namesake
   is a plain participant (names are not identity). Appointments therefore do not survive a refresh.
 - Meetings live in memory with no expiry (marked `shortcut:` in `Hub.create`).
-- Not done yet (next slices): the moderator powers over the floor (take away, give, manage the
-  queue, adjust limits) and UI controls to appoint/revoke.
+- Not done yet: server messages for the powers (slice 3) and UI controls (slice 4).
+
+## Implementation notes (slice 2, 2026-12-11): powers in `ModeratedFloor`
+`ModeratedFloor(Floor)` in `moderated_floor.py`; pure logic, no authorization (slice 3 checks
+the caller's role). Semantics chosen:
+- `cut(now)`: takes the floor from the speaker, or from the pending user if nobody speaks
+  (event `cut`); the next in the queue is assigned. The cut user is not re-queued.
+- `give(user, now)`: puts the user first in the queue (event `moved`). On an idle floor they are
+  `assigned` and still have the 7 s claim window: a moderator cannot open someone's mic without
+  them pressing PTT. To hand the floor over *now*: `give` then `cut`.
+- `move(user, index)` reorders a queued user (index clamped); `remove(user)` drops a queued user
+  (`dequeued`). Neither touches the speaker or the pending user (use `cut`).
+- `set_limits(turn_limit, claim_limit)`: validated, applies to turns and claim windows that start
+  afterwards; the running turn keeps its deadline.
 
 ## Alternatives Considered
 

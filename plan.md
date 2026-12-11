@@ -44,8 +44,9 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
 - Edge cases handled: holder disconnects, lost key-up (heartbeat, ADR 0008, plus window blur),
   simultaneous presses (one winner, `tests/test_race.py`), duplicate names, bad messages.
 - **Remaining in Part 1:** turn/claim limits per room, and moderators (creator = main moderator,
-  appoints others, ADR 0010; slice 1 done: Create meeting, creator secret, roles, appoint/revoke; still to do: moderator
-  powers over the floor (take away, give, manage queue), per-meeting limits, UI controls); mic gating on the granted turn
+  appoints others, ADR 0010; slices 1-2 done: Create meeting, creator secret, roles, appoint/revoke, and the powers as pure
+  logic in `moderated_floor.py` (cut, give, move, remove, set_limits); still to do: server messages
+  with authorization (slice 3), UI controls (slice 4)); mic gating on the granted turn
   arrives with Part 2.
 
 ## Part 2 — Audio (media layer)

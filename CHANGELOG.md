@@ -10,5 +10,6 @@
 - Demo page (`static/index.html`): hold-to-talk key/button, request-the-floor button, queue and connected lists, countdown, heartbeat and blur release; test guarding unique element ids.
 - WebSocket signaling server (`room.py`, `hub.py`, `server.py`): rooms, presence, expiry ticker, heartbeat handling, shielded disconnect cleanup, demo page at `/`; limits via `PTT_TURN_LIMIT`, `PTT_CLAIM_LIMIT`, `PTT_BEAT_LIMIT`; unit, race and socket tests.
 - Meetings and moderation, slice 1 (ADR 0010): `POST /meetings` returns a code and a secret creator token; joining an unknown code is refused; the creator joins with the token and is the main moderator, who can appoint and revoke moderators; roles are in every snapshot and shown on the demo page ("Create meeting" button). Server split into `session.py`, `roles.py`, `members.py`; 12 E2E flows.
+- Moderator powers as pure logic (ADR 0010, slice 2): `ModeratedFloor` with `cut`, `give`, `move`, `remove` and `set_limits`; 16 tests.
 ### Changed
 ### Fixed
