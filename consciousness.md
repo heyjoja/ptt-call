@@ -1,0 +1,36 @@
+# Consciousness
+
+The living memory and self-awareness of this project. Agents and humans read it before
+working; update it whenever understanding changes.
+
+## Purpose
+Organizations lose time in calls because one person talks too long and people interrupt each other. ptt-call applies the F1 team-radio model: only one person can transmit at a time, enforced by the system, with a limited turn length.
+
+## Principles
+- Smallest change that fully solves the problem.
+- Decisions are recorded as ADRs in `docs/adr/`.
+- Tests first; nothing ships without a test that failed first.
+
+## Current state
+Planning. `plan.md` drafted; ADR 0001 (floor control) is proposed; 0002 (WebRTC/LiveKit/Opus) and 0003 (Python) are accepted. Milestones 1-2 done (WebSocket server + audio-less demo page, ADR 0005). Milestone 1: pure floor state machine in `src/ptt_call/floor.py` (11 tests, 100% coverage). Moderator powers are not implemented yet.
+
+## Open questions
+- Web client stack?
+- Exact moderator powers?
+- LiveKit self-hosted or LiveKit Cloud?
+
+## Log
+- 2026-12-11 — Scaffolded `AGENTS.md`, `.claude/CLAUDE.md`, `consciousness.md`, `docs/adr/`.
+- 2026-12-11 — Problem defined (interruptions and long turns). Drafted `plan.md`, ADR 0001, ADR 0002.
+- 2026-12-11 — Decided: busy floor uses a FIFO queue; moderators only if set at call creation. Proposed Python for the server (ADR 0003).
+- 2026-12-11 — Accepted: use an existing SFU (LiveKit) and Python for the server (ADR 0002, 0003).
+- 2026-12-11 — Decided: web only.
+- 2026-12-11 — Milestone 1 complete: `Floor` (request/release/tick, FIFO queue, turn expiry). Time is injected (`now`), so it is deterministic. Disconnect = `release`.
+- 2026-12-11 — Milestone 2 complete: FastAPI WebSocket signaling, rooms in memory, 0.5 s expiry ticker, demo page at `/` (no audio). Known gap: no auth, single process. Demo page not yet checked in a real browser.
+- 2026-12-11 — Tested on a phone via ngrok. Reworked the floor (ADR 0006): PTT only talks, explicit queue button, queue priority, 7 s claim window, `denied/assigned/skipped` events.
+- 2026-12-11 — Presence added (ADR 0007): connected-people list, `joined`/`left` events. Found that a cancelled disconnect handler dropped broadcasts; fixed with `asyncio.shield`.
+- 2026-12-11 — Ticker now covered by a real-time test (100% coverage). Holder heartbeat added (ADR 0008): `beat` every 1 s while PTT pressed, `lost` after 3 s without. Remaining hardening: reconnects, load test.
+- 2026-12-11 — First real-browser validation (Chrome via Playwright, desktop + iPhone-size): found and fixed a duplicate-id bug that hid the queue list. Lesson: server tests cannot catch UI wiring bugs.
+- 2026-12-11 — Browser validation turned into a permanent E2E suite (ADR 0009). Verified it catches the duplicate-id bug by re-introducing it.
+- 2026-12-11 — Part 1 reviewed: plan.md updated, ADR 0001 accepted, race tests added. Remaining in Part 1: per-room limits and moderators (waiting on the moderator-powers decision).
+- 2026-12-11 — Split oversized test files by topic (quality gate: max 10 functions per file). Shared builders live in `tests/floor_support.py` and `tests/room_support.py`.

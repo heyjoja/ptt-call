@@ -1,0 +1,32 @@
+# AGENTS.md
+
+Single source of truth for every AI agent working in this repo (Claude Code, Codex, etc.).
+`.claude/CLAUDE.md` imports this file; edit rules here, not there.
+
+## Project
+ptt-call — push-to-talk calling. (Fill in stack, commands and layout as they are decided.)
+
+## Commands
+- Tests + coverage: `uv run pytest`
+- Browser E2E (needs Google Chrome): `uv run pytest -m e2e --no-cov` (excluded from the default run).
+- Lint / types: `uv run ruff check . && uv run mypy src tests`
+- Run the demo: `uv run uvicorn ptt_call.server:app --port 7000 --reload`, open http://localhost:7000 in two tabs.
+- Phone access: fill `NGROK_AUTHTOKEN` in `.env` (never commit it), then `set -a; source .env; set +a; ngrok http 7000 --authtoken "$NGROK_AUTHTOKEN"` (the agent does not read the env var by itself). Always use this env var; never `ngrok config add-authtoken` or a token in files. The URL is public and the app has no auth: close the tunnel when done.
+
+## Read first
+- `consciousness.md` — project consciousness: purpose, principles, and decisions-in-progress. Always write it in English, even if the conversation is in Spanish.
+- `docs/adr/` — Architecture Decision Records. Code must not contradict an accepted ADR.
+  Copy `docs/adr/0000-template.md` to `NNNN-title.md` for any non-trivial architectural change.
+
+## Always document in `docs/adr/`
+- Every idea we discuss and every change we make (architecture, patterns, dependencies, scope, direction) MUST be recorded as an ADR — including ideas still being considered (`Status: proposed`) and ideas rejected (`deprecated`, with the reason).
+- Write or update the ADR before or together with the change, never after the fact. Superseded decisions get a new ADR that links back; never delete old ones.
+- Also reflect the outcome in `consciousness.md` (Log / Open questions).
+
+## Documentation language
+- All documentation is written in English — ADRs, `consciousness.md`, `CHANGELOG.md`, `AGENTS.md`, READMEs, code comments — no matter which language the user speaks or writes in. Reply to the user in their language; document in English.
+
+## Rules
+- Follow the global quality gates, TDD (RED-GREEN-VALIDATE), and security rules.
+- Every behaviour/config/docs/dependency change updates `CHANGELOG.md` in the same commit.
+- No secrets in code; use environment variables and keep `.env.example` current.
