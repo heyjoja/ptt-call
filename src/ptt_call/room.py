@@ -1,13 +1,10 @@
 """One call room: a Floor plus the connected members. Transport-agnostic."""
 
-from collections.abc import Awaitable, Callable
-from contextlib import suppress
-from typing import Any
-
 from ptt_call.floor import Event, Floor
+from ptt_call.members import Members, Msg, Send
+from ptt_call.roles import Roles
 
-Msg = dict[str, Any]
-Send = Callable[[Msg], Awaitable[None]]
+PRIVATE = {"denied", "forbidden"}  # delivered only to the user they are about
 
 
 class Room:
@@ -15,7 +12,8 @@ class Room:
         self, turn_limit: float, claim_limit: float = 7.0, beat_limit: float = 3.0
     ) -> None:
         self.floor = Floor(turn_limit, claim_limit, beat_limit)
-        self.members: dict[str, Send] = {}
+        self.members = Members()
+        self.roles = Roles()
         self._actions = {
             "take": self.floor.take,
             "release": self.floor.release,
@@ -32,7 +30,19 @@ class Room:
 
     async def leave(self, user: str, now: float) -> None:
         self.members.pop(user, None)
+        self.roles.drop(user)
         await self._broadcast([("left", user), *self.floor.leave(user, now)], now)
+
+    async def claim_main(self, user: str, now: float) -> None:
+        """The server calls this after checking the creator token (ADR 0010)."""
+        self.roles.set_main(user)
+        await self._broadcast([("role", user)], now)
+
+    async def appoint(self, actor: str, target: str, now: float) -> None:
+        await self._broadcast(self.roles.appoint(actor, target, set(self.members)), now)
+
+    async def revoke(self, actor: str, target: str, now: float) -> None:
+        await self._broadcast(self.roles.revoke(actor, target), now)
 
     async def handle(self, user: str, action: str, now: float) -> None:
         await self._broadcast(self._actions[action](user, now), now)
@@ -47,16 +57,11 @@ class Room:
             "queue": list(self.floor.queue),
             "remaining": self.floor.remaining(now),
             "members": sorted(self.members),
+            "roles": dict(self.roles.by_user),
         }
 
     async def _broadcast(self, events: list[Event], now: float) -> None:
         for name, user in events:
             msg = {"type": name, "user": user, **self._snapshot(now)}
-            targets = [user] if name == "denied" else list(self.members)
-            await self._send_to(targets, msg)
-
-    async def _send_to(self, users: list[str], msg: Msg) -> None:
-        sends = [self.members[u] for u in users if u in self.members]
-        for send in sends:
-            with suppress(Exception):  # dead socket; its handler calls leave()
-                await send(msg)
+            targets = [user] if name in PRIVATE else list(self.members)
+            await self.members.deliver(targets, msg)

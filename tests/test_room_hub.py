@@ -1,4 +1,4 @@
-"""Room/Hub: resilience and the room registry."""
+"""Room/Hub: resilience and ticking every meeting."""
 
 import asyncio
 
@@ -13,18 +13,11 @@ def test_dead_socket_does_not_break_broadcast() -> None:
     assert boxes["bob"].types()[-1] == "granted"
 
 
-def test_hub_reuses_rooms_and_drops_empty_ones() -> None:
-    hub = Hub(turn_limit=60)
-    assert hub.room("r") is hub.room("r")
-    asyncio.run(hub.room("r").join("ana", Inbox(), 0))
-    asyncio.run(hub.leave("r", "ana", 1))
-    assert "r" not in hub.rooms
-
-
-def test_hub_tick_reaches_all_rooms() -> None:
+def test_hub_tick_reaches_all_meetings() -> None:
     hub = Hub(turn_limit=10, beat_limit=1e9)
+    room = hub.rooms[hub.create()[0]]
     box = Inbox()
-    asyncio.run(hub.room("r").join("ana", box, 0))
-    asyncio.run(hub.room("r").handle("ana", "take", 0))
+    asyncio.run(room.join("ana", box, 0))
+    asyncio.run(room.handle("ana", "take", 0))
     asyncio.run(hub.tick(10))
     assert box.types()[-1] == "expired"

@@ -18,6 +18,7 @@ def test_join_sends_snapshot_with_members() -> None:
             "queue": [],
             "remaining": None,
             "members": ["ana"],
+            "roles": {},
         }
     ]
 

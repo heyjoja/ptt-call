@@ -1,4 +1,6 @@
-"""Registry of rooms. Empty rooms are dropped."""
+"""Registry of meetings. A meeting exists once created and is guarded by a creator token."""
+
+import secrets
 
 from ptt_call.room import Room
 
@@ -11,17 +13,22 @@ class Hub:
         self.claim_limit = claim_limit
         self.beat_limit = beat_limit
         self.rooms: dict[str, Room] = {}
+        self._tokens: dict[str, str] = {}
 
-    def room(self, name: str) -> Room:
-        if name not in self.rooms:
-            self.rooms[name] = Room(self.turn_limit, self.claim_limit, self.beat_limit)
-        return self.rooms[name]
+    def create(self) -> tuple[str, str]:
+        """New meeting -> (code to share, secret creator token)."""
+        code, token = secrets.token_urlsafe(6), secrets.token_urlsafe(16)
+        # shortcut: meetings live in memory forever; add expiry/cleanup in hardening
+        self.rooms[code] = Room(self.turn_limit, self.claim_limit, self.beat_limit)
+        self._tokens[code] = token
+        return code, token
 
-    async def leave(self, name: str, user: str, now: float) -> None:
-        room = self.rooms[name]
-        await room.leave(user, now)
-        if not room.members:
-            del self.rooms[name]
+    def get(self, code: str) -> Room | None:
+        return self.rooms.get(code)
+
+    def is_creator(self, code: str, token: str) -> bool:
+        known = self._tokens.get(code)
+        return known is not None and secrets.compare_digest(known, token)
 
     async def tick(self, now: float) -> None:
         for room in list(self.rooms.values()):

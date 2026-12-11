@@ -32,18 +32,20 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
 ## Part 1 — PTT (control layer)  [mostly DONE]
 - State machine per room (`floor.py`): `idle -> pending(user, claim deadline) -> holder(user,
   turn deadline) -> idle | next`, plus a FIFO queue.
-- WebSocket signaling `/ws/{room}?user={name}` (ADR 0005, 0006, 0007). Client -> server:
-  `take | release | queue | cancel | beat`. Server -> clients: `joined | left | granted | queued |
-  assigned | denied | released | expired | skipped | lost | dequeued`, each with a snapshot
-  (`holder`, `pending`, `queue`, `remaining`, `members`).
+- Meetings are created with `POST /meetings` (code + secret creator token); WebSocket signaling
+  `/ws/{code}?user={name}[&token=..]` (the token makes you the main moderator, ADR 0010). (ADR 0005, 0006, 0007). Client -> server:
+  `take | release | queue | cancel | beat | appoint | revoke`. Server -> clients: `joined | left | role | forbidden |
+  granted | queued | assigned | denied | released | expired | skipped | lost | dequeued`, each with
+  a snapshot (`holder`, `pending`, `queue`, `remaining`, `members`, `roles`).
 - Limits, global via env: `PTT_TURN_LIMIT` (60 s), `PTT_CLAIM_LIMIT` (7 s), `PTT_BEAT_LIMIT` (3 s).
   The page shows a countdown; the server revokes at expiry.
 - Client (demo page): hold-to-talk key + button, "Request the floor" button, queue list, connected
   list, status messages. Key events only fire while the tab is focused.
 - Edge cases handled: holder disconnects, lost key-up (heartbeat, ADR 0008, plus window blur),
   simultaneous presses (one winner, `tests/test_race.py`), duplicate names, bad messages.
-- **Remaining in Part 1:** turn/claim limits per room, and moderators defined at call creation
-  (needs the moderator powers decision and a "create call" step); mic gating on the granted turn
+- **Remaining in Part 1:** turn/claim limits per room, and moderators (creator = main moderator,
+  appoints others, ADR 0010; slice 1 done: Create meeting, creator secret, roles, appoint/revoke; still to do: moderator
+  powers over the floor (take away, give, manage queue), per-meeting limits, UI controls); mic gating on the granted turn
   arrives with Part 2.
 
 ## Part 2 — Audio (media layer)
@@ -66,13 +68,14 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
 ## Decisions
 - PTT is only for talking; a "Request the floor" button queues; queue beats pressing PTT; a user assigned from the queue has 7 s to take the turn, else skipped (ADR 0006).
 - Busy floor -> requests are queued (FIFO).
-- Moderators exist only if defined at call creation; otherwise the call has none.
+- Moderator powers: take the floor away, give it to someone, manage the queue, adjust turn/claim limits; creation via a "Create meeting" button with a secret creator token (ADR 0010).
+- The meeting creator is always the main moderator and can appoint other moderators (ADR 0010); it replaces the earlier "moderators only if defined at call start".
 - Server language: Python (ADR 0003, accepted).
 - Platform: web only (browser client, no desktop/mobile apps).
 - Audio: use an existing SFU, LiveKit (ADR 0002, accepted); we do not build one.
 
 ## Open questions
-- Exact moderator powers (take, reassign, skip, remove from queue)?
+- Moderators appointed any time or only at creation? Can the main moderator hand over the role, and what if they disconnect?
 - Web client stack (framework, or plain JS + LiveKit JS SDK)?
 - LiveKit self-hosted or LiveKit Cloud?
 - Do we need recording/transcription (affects media topology)?

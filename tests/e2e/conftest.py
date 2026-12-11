@@ -6,7 +6,6 @@ import subprocess
 import sys
 import time
 import urllib.request
-import uuid
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -70,11 +69,10 @@ def browser(pw: Playwright) -> Iterator[Browser]:
 def duo(
     browser: Browser, pw: Playwright, base_url: str
 ) -> Iterator[tuple[Client, Client]]:
-    room = uuid.uuid4().hex[:8]
     ana = Client(browser.new_context(viewport={"width": 900, "height": 700}), "ana")
     bob = Client(browser.new_context(**pw.devices["iPhone 13"]), "bob")
-    for client in (ana, bob):
-        client.join(base_url, room)
+    code = ana.join(base_url)  # ana creates the meeting and is its main moderator
+    bob.join(base_url, code)
     ana.until(lambda v: v["count"] == "2")
     yield ana, bob
     errors = ana.errors + bob.errors

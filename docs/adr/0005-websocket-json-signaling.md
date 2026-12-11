@@ -35,4 +35,5 @@ release the floor (ADR 0001).
 ## Links
 - Supersedes: N/A
 - Related: 0001, 0003, 0004
+- Joining now requires an existing meeting created via `POST /meetings` (ADR 0010).
 - Message part superseded by: 0006 (take/release/queue/cancel, assigned/skipped/denied, pending)

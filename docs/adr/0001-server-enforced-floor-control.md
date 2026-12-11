@@ -19,7 +19,7 @@ disconnect. A configurable maximum turn length is enforced by the server.
 - Requires a central authority (server/SFU); pure P2P cannot enforce the lock.
 - Heartbeat handling so a lost key-up does not hold the floor forever: done in ADR 0008.
 - Decided (2026-12-11): when the floor is busy, requests go into a FIFO queue.
-- Decided (2026-12-11): moderators exist only if defined when the call is created; a call without moderators has none. Moderator powers (take/reassign/skip floor) are still to be specified.
+- Superseded by ADR 0010: the meeting creator is always the main moderator and appoints others. (Was: moderators exist only if defined when the call is created.) Moderator powers (take/reassign/skip floor) are still to be specified.
 
 ## Alternatives Considered
 

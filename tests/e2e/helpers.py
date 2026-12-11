@@ -36,11 +36,18 @@ class Client:
         if msg.type == "error":
             self.errors.append(f"{self.name}: {msg.text}")
 
-    def join(self, base_url: str, room: str) -> None:
+    def join(self, base_url: str, room: str | None = None) -> str:
+        """Join `room`, or create a new meeting first (room=None). Returns the meeting code."""
         self.page.goto(base_url)
-        self.page.fill("#room", room)
+        if room is None:
+            self.page.click("#create")
+            self.page.wait_for_function("document.getElementById('room').value !== ''")
+            room = self.page.input_value("#room")
+        else:
+            self.page.fill("#room", room)
         self.page.fill("#user", self.name)
         self.page.click("#join button")
+        return room
 
     def view(self) -> View:
         return self.page.evaluate(VIEW_JS)  # type: ignore[no-any-return]

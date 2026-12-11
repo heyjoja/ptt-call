@@ -19,8 +19,9 @@
 </head>
 <body>
 <h1>ptt-call</h1>
+<button id="create" type="button">Create meeting</button>
 <form id="join">
-  <input id="room" value="demo" aria-label="Room" size="8">
+  <input id="room" placeholder="meeting code" aria-label="Meeting code" size="10" required>
   <input id="user" placeholder="your name" aria-label="Name" size="10" required>
   <button>Join</button>
 </form>
@@ -38,12 +39,26 @@ const me = () => $("user").value;
 let pressed = false;
 const MSG = { lost: "Connection lost: your turn ended.", denied: "Floor is busy: press “Request the floor” to join the queue.", skipped: "Turn skipped.", expired: "Turn over." };
 
+// The creator token (secret) is kept per meeting code so a refresh keeps the main-moderator role.
+const tokens = {
+  get: (code) => { try { return localStorage.getItem("ptt:" + code); } catch { return null; } },
+  set: (code, token) => { try { localStorage.setItem("ptt:" + code, token); } catch { /* private mode */ } },
+};
+$("create").onclick = async () => {
+  const { code, token } = await (await fetch("/meetings", { method: "POST" })).json();
+  tokens.set(code, token);
+  $("room").value = code;
+  $("user").focus();
+};
+const CLOSED = { 4404: "meeting not found", 4403: "invalid creator token", 4409: "name already taken" };
+
 $("join").onsubmit = (e) => {
   e.preventDefault();
-  const q = new URLSearchParams({ user: me() });
-  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${encodeURIComponent($("room").value)}?${q}`);
+  const code = $("room").value, q = new URLSearchParams({ user: me() });
+  if (tokens.get(code)) q.set("token", tokens.get(code));
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${encodeURIComponent(code)}?${q}`);
   ws.onopen = () => { $("ptt").disabled = $("queue").disabled = false; $("status").textContent = "connected"; };
-  ws.onclose = (ev) => { $("ptt").disabled = $("queue").disabled = true; $("status").textContent = ev.code === 4409 ? "name already taken" : "disconnected"; };
+  ws.onclose = (ev) => { $("ptt").disabled = $("queue").disabled = true; $("status").textContent = CLOSED[ev.code] || "disconnected"; };
   ws.onmessage = (ev) => render(JSON.parse(ev.data));
 };
 
@@ -54,8 +69,9 @@ function render(m) {
   $("holder").textContent = m.holder ? who(m.holder) : m.pending ? `nobody (${who(m.pending)} must take the turn)` : "nobody";
   deadline = m.remaining == null ? null : performance.now() / 1000 + m.remaining;
   $("queue-list").replaceChildren(...m.queue.map((u) => Object.assign(document.createElement("li"), { textContent: who(u) })));
+  const role = (u) => ({ main: " (main moderator)", moderator: " (moderator)" }[m.roles[u]] || "");
   const mark = (u) => (u === m.holder ? " (speaking)" : u === m.pending ? " (taking the turn)" : m.queue.includes(u) ? " (waiting)" : "");
-  $("members").replaceChildren(...m.members.map((u) => Object.assign(document.createElement("li"), { textContent: who(u) + mark(u) })));
+  $("members").replaceChildren(...m.members.map((u) => Object.assign(document.createElement("li"), { textContent: who(u) + role(u) + mark(u) })));
   $("count").textContent = m.members.length;
   $("ptt").classList.toggle("talking", mine.holder);
   $("ptt").classList.toggle("turn", mine.pending);

@@ -15,7 +15,7 @@ def test_ticker_expires_turns_in_real_time() -> None:
 
     async def scenario() -> None:
         hub = Hub(turn_limit=0.05, beat_limit=1e9)
-        room = hub.room("r")
+        room = hub.rooms[hub.create()[0]]
         await room.join("ana", send, time.monotonic())
         await room.handle("ana", "take", time.monotonic())
         task = asyncio.create_task(_ticker(hub, interval=0.01))

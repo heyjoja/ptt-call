@@ -16,7 +16,6 @@ Planning. `plan.md` drafted; ADR 0001 (floor control) is proposed; 0002 (WebRTC/
 
 ## Open questions
 - Web client stack?
-- Exact moderator powers?
 - LiveKit self-hosted or LiveKit Cloud?
 
 ## Log
@@ -34,3 +33,6 @@ Planning. `plan.md` drafted; ADR 0001 (floor control) is proposed; 0002 (WebRTC/
 - 2026-12-11 — Browser validation turned into a permanent E2E suite (ADR 0009). Verified it catches the duplicate-id bug by re-introducing it.
 - 2026-12-11 — Part 1 reviewed: plan.md updated, ADR 0001 accepted, race tests added. Remaining in Part 1: per-room limits and moderators (waiting on the moderator-powers decision).
 - 2026-12-11 — Split oversized test files by topic (quality gate: max 10 functions per file). Shared builders live in `tests/floor_support.py` and `tests/room_support.py`.
+- 2026-12-11 — Decided (ADR 0010): the meeting creator is always the main moderator and can appoint other moderators. Open: moderator powers, explicit create-meeting step, appointing rules.
+- 2026-12-11 — Moderator powers decided: take the floor away, give it, manage the queue, adjust turn/claim limits. Meetings are created with a "Create meeting" button + secret creator token (ADR 0010). Next: implement.
+- 2026-12-11 — Slice 1 of moderation done (ADR 0010): `POST /meetings`, creator token => main moderator, appoint/revoke, roles in every snapshot, page shows roles. Next: slice 2 (moderator powers in the Floor state machine).

@@ -6,7 +6,6 @@ from typing import Any
 from starlette.testclient import TestClient
 
 from ptt_call.room import Room
-from ptt_call.server import create_app
 
 USERS = [f"u{i}" for i in range(10)]
 
@@ -54,11 +53,12 @@ def test_simultaneous_press_and_queue_request_never_double_grant() -> None:
     ]
 
 
-def test_two_real_sockets_pressing_together_have_one_winner() -> None:
+def test_two_real_sockets_pressing_together_have_one_winner(
+    client: TestClient, room: str
+) -> None:
     with (
-        TestClient(create_app(turn_limit=60)) as client,
-        client.websocket_connect("/ws/race?user=ana") as ana,
-        client.websocket_connect("/ws/race?user=bob") as bob,
+        client.websocket_connect(f"/ws/{room}?user=ana") as ana,
+        client.websocket_connect(f"/ws/{room}?user=bob") as bob,
     ):
         for _ in range(2):
             ana.receive_json()

@@ -1,4 +1,4 @@
-"""FastAPI app: WebSocket signaling for floor control + the demo page."""
+"""FastAPI app: create meetings, WebSocket signaling for floor control, and the demo page."""
 
 import asyncio
 import os
@@ -6,60 +6,21 @@ import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
-from typing import Annotated, Literal, NamedTuple
+from typing import Annotated
 
-from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
-from fastapi import Path as PathParam
+from fastapi import Depends, FastAPI, WebSocket
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
 
 from ptt_call.hub import Hub
-from ptt_call.room import Room
+from ptt_call.session import Member, member, serve
 
-NAME = r"^[A-Za-z0-9_-]{1,32}$"
 INDEX = Path(__file__).parent / "static" / "index.html"
-
-
-class ClientMsg(BaseModel):
-    type: Literal["take", "release", "queue", "cancel", "beat"]
-
-
-async def _pump(ws: WebSocket, room: Room, user: str) -> None:
-    while True:
-        try:
-            msg = ClientMsg.model_validate(await ws.receive_json())
-        except ValueError:  # bad JSON or schema (pydantic errors subclass ValueError)
-            await ws.send_json({"type": "error"})
-            continue
-        await room.handle(user, msg.type, time.monotonic())
 
 
 async def _ticker(hub: Hub, interval: float = 0.5) -> None:
     while True:
         await asyncio.sleep(interval)
         await hub.tick(time.monotonic())
-
-
-class Member(NamedTuple):
-    room: str
-    user: str
-
-
-async def _serve(hub: Hub, ws: WebSocket, who: Member) -> None:
-    room, user = who
-    await ws.accept()
-    try:
-        await hub.room(room).join(user, ws.send_json, time.monotonic())
-    except ValueError:
-        await ws.close(code=4409)
-        return
-    try:
-        await _pump(ws, hub.room(room), user)
-    except WebSocketDisconnect:
-        pass
-    finally:
-        # shield: cleanup must finish even if this handler is cancelled, or the floor could stay held
-        await asyncio.shield(hub.leave(room, user, time.monotonic()))
 
 
 def _lifespan(hub: Hub) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
@@ -81,13 +42,14 @@ def _add_routes(app: FastAPI, hub: Hub) -> None:
     async def index() -> FileResponse:
         return FileResponse(INDEX)
 
+    @app.post("/meetings")
+    async def create_meeting() -> dict[str, str]:
+        code, token = hub.create()
+        return {"code": code, "token": token}
+
     @app.websocket("/ws/{room}")
-    async def ws(
-        websocket: WebSocket,
-        room: Annotated[str, PathParam(pattern=NAME)],
-        user: Annotated[str, Query(pattern=NAME)],
-    ) -> None:
-        await _serve(hub, websocket, Member(room, user))
+    async def ws(websocket: WebSocket, who: Annotated[Member, Depends(member)]) -> None:
+        await serve(hub, websocket, who)
 
 
 def create_app(
