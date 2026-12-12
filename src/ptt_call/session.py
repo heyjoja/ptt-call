@@ -7,14 +7,16 @@ from typing import Annotated, Literal, NamedTuple, Self
 from fastapi import Path as PathParam
 from fastapi import Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, model_validator
+from starlette.websockets import WebSocketDisconnected
 
 from ptt_call.audio_config import mint_token
 from ptt_call.hub import Hub
+from ptt_call.members import Msg, Send
 from ptt_call.moderation import Command
 from ptt_call.room import Room
 
 NAME = r"^[A-Za-z0-9_-]{1,32}$"
-NOT_FOUND, FORBIDDEN, NAME_TAKEN = 4404, 4403, 4409
+NOT_FOUND, FORBIDDEN, NAME_TAKEN, ENDED = 4404, 4403, 4409, 4410
 NEEDS = {  # fields each message type must carry
     "appoint": ("target",),
     "revoke": ("target",),
@@ -42,7 +44,7 @@ def member(
 class ClientMsg(BaseModel):
     type: Literal[
         "take", "release", "queue", "cancel", "beat",
-        "appoint", "revoke", "cut", "give", "move", "remove", "limits",
+        "appoint", "revoke", "cut", "give", "move", "remove", "limits", "end",
     ]  # fmt: skip
     target: str | None = Field(default=None, pattern=NAME)
     index: int | None = None
@@ -64,6 +66,8 @@ async def _dispatch(room: Room, user: str, msg: ClientMsg) -> None:
         await room.appoint(user, target, now)
     elif msg.type == "revoke":
         await room.revoke(user, target, now)
+    elif msg.type == "end":
+        await room.mod.end(user, now)
     elif msg.type in MODERATION:
         cmd = Command(msg.type, target, msg.index or 0, msg.turn, msg.claim)
         await room.mod.run(user, cmd, now)
@@ -89,6 +93,17 @@ def _refusal(hub: Hub, who: Member) -> int | None:
     return None
 
 
+def _sender(ws: WebSocket) -> Send:
+    """Deliver messages to this socket; after `ended`, close it (ADR 0014)."""
+
+    async def send(msg: Msg) -> None:
+        await ws.send_json(msg)
+        if msg["type"] == "ended":
+            await ws.close(code=ENDED)
+
+    return send
+
+
 async def _admit(hub: Hub, ws: WebSocket, who: Member) -> Room | None:
     await ws.accept()
     if (code := _refusal(hub, who)) is not None:
@@ -96,7 +111,7 @@ async def _admit(hub: Hub, ws: WebSocket, who: Member) -> Room | None:
         return None
     room = hub.rooms[who.room]
     try:
-        await room.join(who.user, ws.send_json, time.monotonic())
+        await room.join(who.user, _sender(ws), time.monotonic())
     except ValueError:
         await ws.close(code=NAME_TAKEN)
         return None
@@ -118,7 +133,10 @@ async def serve(hub: Hub, ws: WebSocket, who: Member) -> None:
     try:
         await _send_audio(hub, ws, who)
         await _pump(ws, room, who.user)
-    except WebSocketDisconnect:
+    except (
+        WebSocketDisconnect,
+        WebSocketDisconnected,
+    ):  # the client left, or we closed it
         pass
     finally:
         # shield: cleanup must finish even if cancelled, or the floor could stay held

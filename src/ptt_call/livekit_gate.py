@@ -5,7 +5,7 @@ from typing import NamedTuple, Self
 from livekit import api
 
 from ptt_call.audio_config import AudioConfig
-from ptt_call.audio_gate import Gate
+from ptt_call.audio_types import Gate
 
 
 class LiveKitGate:
@@ -27,6 +27,9 @@ class LiveKitGate:
             room=room, identity=identity, permission=permission
         )
         await self._client().room.update_participant(request)
+
+    async def delete_room(self, room: str) -> None:
+        await self._client().room.delete_room(api.DeleteRoomRequest(room=room))
 
     async def close(self) -> None:
         if self._api is not None:

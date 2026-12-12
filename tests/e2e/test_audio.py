@@ -3,9 +3,11 @@
 Needs `livekit-server` (brew install livekit); skipped otherwise. Chrome uses a fake microphone.
 """
 
+import time
+
 import pytest
 
-from tests.e2e.audio_helpers import force_publish, hear
+from tests.e2e.audio_helpers import force_publish, hear, livekit_rooms
 from tests.e2e.helpers import Client
 
 pytestmark = pytest.mark.e2e
@@ -89,3 +91,36 @@ def test_a_cut_speaker_cannot_keep_publishing(trio: Trio) -> None:
     bob.page.wait_for_timeout(2500)
     assert "Hearing" not in bob.view()["audio"], outcome
     assert hear(ana) == [] and hear(bob) == []
+
+
+def wait_until_gone(env: dict[str, str], code: str, seconds: int = 20) -> bool:
+    for _ in range(seconds * 2):
+        if code not in livekit_rooms(env):
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def test_ending_the_meeting_closes_the_livekit_room(
+    duo: tuple[Client, Client], livekit_env: dict[str, str]
+) -> None:
+    ana, bob = duo
+    connected(ana, bob)
+    assert ana.code in livekit_rooms(livekit_env)
+    ana.page.on("dialog", lambda dialog: dialog.accept())
+    ana.act("end")
+    # Ours happens within a second; LiveKit's own cleanup of an emptied room takes ~20 s.
+    assert wait_until_gone(livekit_env, ana.code, seconds=6)
+
+
+def test_an_empty_meeting_is_closed_in_livekit_after_the_grace_period(
+    duo: tuple[Client, Client], livekit_env: dict[str, str]
+) -> None:
+    ana, bob = duo
+    connected(ana, bob)
+    assert ana.code in livekit_rooms(livekit_env)
+    ana.context.close()
+    bob.context.close()  # everybody left: the server's monitor closes the room after 4 s here
+    assert wait_until_gone(
+        livekit_env, ana.code, seconds=12
+    )  # LiveKit alone would take ~20 s

@@ -1,7 +1,5 @@
 """Server: credentials sent on join, the gate follows the floor, config from the environment."""
 
-from collections.abc import Iterator
-
 import pytest
 from livekit import api
 from starlette.testclient import TestClient
@@ -9,19 +7,6 @@ from starlette.testclient import TestClient
 from ptt_call.livekit_gate import Audio
 from ptt_call.server import create_app
 from tests.audio_support import CFG, NAMES, SECRET, FakeGate
-
-
-@pytest.fixture
-def gate() -> FakeGate:
-    return FakeGate()
-
-
-@pytest.fixture
-def audio_client(gate: FakeGate) -> Iterator[TestClient]:
-    app = create_app(turn_limit=60)
-    app.state.hub.audio = Audio(CFG, gate)
-    with TestClient(app) as client:
-        yield client
 
 
 def test_a_joiner_receives_listen_only_credentials(audio_client: TestClient) -> None:

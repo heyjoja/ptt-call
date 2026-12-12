@@ -36,13 +36,16 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
 - Meetings are created with `POST /meetings` (code + secret creator token); WebSocket signaling
   `/ws/{code}?user={name}[&token=..]` (the token makes you the main moderator, ADR 0010). (ADR 0005, 0006, 0007). Client -> server:
   `take | release | queue | cancel | beat | appoint | revoke | cut | give | move | remove |
-  limits`. Server -> clients: `joined | left | role | forbidden | cut | moved | limits |
+  limits | end`. Server -> clients: `joined | left | role | forbidden | cut | moved | limits | ended |
   granted | queued | assigned | denied | released | expired | skipped | lost | dequeued`, each with
   a snapshot (`holder`, `pending`, `queue`, `remaining`, `members`, `roles`, `limits`).
 - Limits, global via env: `PTT_TURN_LIMIT` (60 s), `PTT_CLAIM_LIMIT` (7 s), `PTT_BEAT_LIMIT` (3 s).
   The page shows a countdown; the server revokes at expiry.
 - Client (demo page, ES modules in `static/`): hold-to-talk key + button, "Request the floor"
   button, queue and connected lists, status messages, moderator panel and per-person controls. Key events only fire while the tab is focused.
+- Meetings close themselves: the main moderator can end one (button, confirmation), and an empty
+  one is closed after `PTT_EMPTY_LIMIT` seconds (120 by default), deleting its LiveKit room and
+  forgetting its link and creator token (ADR 0014).
 - Edge cases handled: holder disconnects, lost key-up (heartbeat, ADR 0008, plus window blur),
   simultaneous presses (one winner, `tests/test_race.py`), duplicate names, bad messages.
 - **Remaining in Part 1:** turn/claim limits per room, and moderators (creator = main moderator,

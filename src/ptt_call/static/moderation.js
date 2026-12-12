@@ -23,6 +23,7 @@ export function queueActions(m, user, position) {
 
 export function renderModeration(m) {
   $("mod-panel").hidden = !isMod(m);
+  $("end-meeting").hidden = !isMain(m);  // only the main moderator can end it (ADR 0014)
   $("mod-panel").querySelector('[data-action="cut"]').disabled = !m.holder && !m.pending;
   for (const [id, key] of [["turn-limit", "turn"], ["claim-limit", "claim"]]) {
     if (document.activeElement !== $(id)) $(id).value = m.limits[key];  // do not clobber typing
@@ -33,6 +34,7 @@ function onAction(event) {
   const button = event.target.closest("[data-action]");
   if (!button) return;
   const { action, target, index } = button.dataset;
+  if (action === "end" && !confirm("End the meeting for everyone?")) return;
   send(action, { target, index: index === undefined ? undefined : Number(index) });
   button.blur();  // keep Space for push-to-talk
 }

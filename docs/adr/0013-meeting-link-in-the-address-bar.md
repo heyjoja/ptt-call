@@ -23,7 +23,8 @@ changed, so copying the link opened the empty home page.
 ## Consequences
 - Inviting someone is copy-and-paste of the address bar; works from the ngrok URL and locally.
 - There is no automatic join: a name is still required (and names are not identity, ADR 0005).
-- Meetings live in memory, so a link stops working after a server restart.
+- Meetings live in memory, so a link stops working after a server restart, and when the meeting
+  ends or stays empty too long (ADR 0014).
 - `/m/` paths are served by the app, so static assets must be referenced with absolute paths
   (`/static/...`), as they already are.
 

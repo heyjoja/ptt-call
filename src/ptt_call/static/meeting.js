@@ -13,7 +13,7 @@ function openSharedLink() {
   $("user").focus();  // only the name is missing
 }
 
-const CLOSED = { 4404: "meeting not found", 4403: "invalid creator token", 4409: "name already taken" };
+const CLOSED = { 4404: "meeting not found", 4403: "invalid creator token", 4409: "name already taken", 4410: "the meeting was ended" };
 
 // The creator token (secret) is kept per meeting code so a refresh keeps the main-moderator role.
 const tokens = {

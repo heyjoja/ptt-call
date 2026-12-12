@@ -1,6 +1,10 @@
 """Measure what a page hears and try to publish against the server's lock (see audio.js)."""
 
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
+
+from livekit import api
 
 from tests.e2e.helpers import Client
 
@@ -13,3 +17,24 @@ def hear(client: Client) -> list[dict[str, Any]]:
 def force_publish(client: Client) -> str:
     """Bypass the UI and ask LiveKit to publish the microphone anyway."""
     return client.page.evaluate("window.pttAudio.forcePublish()")  # type: ignore[no-any-return]
+
+
+def livekit_rooms(env: dict[str, str]) -> list[str]:
+    """Names of the rooms that currently exist in LiveKit (the server's own view)."""
+
+    async def fetch() -> list[str]:
+        lk = api.LiveKitAPI(
+            env["LIVEKIT_URL"], env["LIVEKIT_API_KEY"], env["LIVEKIT_API_SECRET"]
+        )
+        try:
+            return [
+                r.name for r in (await lk.room.list_rooms(api.ListRoomsRequest())).rooms
+            ]
+        finally:
+            await lk.aclose()
+
+    with ThreadPoolExecutor(
+        1
+    ) as pool:  # Playwright's sync API already owns this thread's loop
+        return pool.submit(asyncio.run, fetch()).result()
+

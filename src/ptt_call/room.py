@@ -1,6 +1,7 @@
 """One call room: a Floor plus the connected members. Transport-agnostic."""
 
-from ptt_call.audio_gate import Follower, NullAudio
+from ptt_call.audio_gate import NullAudio
+from ptt_call.audio_types import Follower
 from ptt_call.floor import Event
 from ptt_call.members import Members, Msg, Send
 from ptt_call.moderated_floor import ModeratedFloor
@@ -19,6 +20,10 @@ class Room:
         self.roles = Roles()
         self.mod = Moderation(self)
         self.audio: Follower = NullAudio()
+        self.ended = False  # the main moderator ended the meeting (ADR 0014)
+        self.idle_since: float | None = (
+            None  # when the last person left; None while someone is in
+        )
         self._actions = {
             "take": self.floor.take,
             "release": self.floor.release,
@@ -31,11 +36,14 @@ class Room:
         if user in self.members:
             raise ValueError("name already taken in this room")
         self.members[user] = send
+        self.idle_since = None
         await self.broadcast([("joined", user)], now)
 
     async def leave(self, user: str, now: float) -> None:
         self.members.pop(user, None)
         self.roles.drop(user)
+        if not self.members:
+            self.idle_since = now
         await self.broadcast([("left", user), *self.floor.leave(user, now)], now)
 
     async def claim_main(self, user: str, now: float) -> None:

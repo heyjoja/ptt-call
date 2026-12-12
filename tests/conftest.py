@@ -5,7 +5,9 @@ from collections.abc import Iterator
 import pytest
 from starlette.testclient import TestClient
 
+from ptt_call.livekit_gate import Audio
 from ptt_call.server import create_app
+from tests.audio_support import CFG, FakeGate
 
 
 @pytest.fixture
@@ -24,3 +26,17 @@ def meeting(client: TestClient) -> tuple[str, str]:
 @pytest.fixture
 def room(meeting: tuple[str, str]) -> str:
     return meeting[0]
+
+
+@pytest.fixture
+def gate() -> FakeGate:
+    return FakeGate()
+
+
+@pytest.fixture
+def audio_client(gate: FakeGate) -> Iterator[TestClient]:
+    """A client whose app has LiveKit 'configured' with a fake gate."""
+    app = create_app(turn_limit=60)
+    app.state.hub.audio = Audio(CFG, gate)
+    with TestClient(app) as client:
+        yield client

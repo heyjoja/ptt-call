@@ -19,7 +19,12 @@ FAKE_MEDIA = [  # a beep instead of a real microphone, no permission prompt
     "--use-fake-ui-for-media-stream",
     "--autoplay-policy=no-user-gesture-required",
 ]
-LIMITS = {"PTT_TURN_LIMIT": "60", "PTT_CLAIM_LIMIT": "2", "PTT_BEAT_LIMIT": "3"}
+LIMITS = {
+    "PTT_TURN_LIMIT": "60",
+    "PTT_CLAIM_LIMIT": "2",
+    "PTT_BEAT_LIMIT": "3",
+    "PTT_EMPTY_LIMIT": "4",  # an empty meeting is closed after 4 s here (120 s by default)
+}
 
 
 @pytest.fixture(scope="session")

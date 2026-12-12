@@ -1,32 +1,12 @@
 """LiveKitGate sends the permission update to LiveKit (ADR 0011)."""
 
 import asyncio
-from typing import Any, ClassVar
 
 import pytest
 from livekit import api
 
 from ptt_call.livekit_gate import LiveKitGate
-from tests.audio_support import CFG
-
-
-class FakeRoomService:
-    def __init__(self) -> None:
-        self.requests: list[Any] = []
-
-    async def update_participant(self, request: Any) -> None:
-        self.requests.append(request)
-
-
-class FakeAPI:
-    created: ClassVar[list["FakeAPI"]] = []
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        self.room, self.closed = FakeRoomService(), False
-        FakeAPI.created.append(self)
-
-    async def aclose(self) -> None:
-        self.closed = True
+from tests.audio_support import CFG, FakeAPI
 
 
 @pytest.fixture
@@ -64,3 +44,9 @@ def test_one_shared_client_is_reused_and_closed_on_shutdown(gate: LiveKitGate) -
 
 def test_closing_a_gate_that_never_connected_is_fine() -> None:
     asyncio.run(LiveKitGate(CFG).close())
+
+
+def test_deleting_a_room_asks_livekit_to_close_it(gate: LiveKitGate) -> None:
+    asyncio.run(gate.delete_room("r1"))
+    (request,) = FakeAPI.created[0].room.deletions
+    assert request.room == "r1"

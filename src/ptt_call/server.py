@@ -40,7 +40,7 @@ def _env_limit(value: float | None, name: str, default: str) -> float:
 def _add_routes(app: FastAPI, hub: Hub) -> None:
     @app.post("/meetings")
     async def create_meeting() -> dict[str, str]:
-        code, token = hub.create()
+        code, token = hub.create(time.monotonic())
         return {"code": code, "token": token}
 
     @app.websocket("/ws/{room}")
@@ -59,6 +59,7 @@ def create_app(
         _env_limit(beat_limit, "PTT_BEAT_LIMIT", "3"),
     )
     hub.audio = Audio.from_env()
+    hub.empty_limit = _env_limit(None, "PTT_EMPTY_LIMIT", "120")
     app = FastAPI(lifespan=_lifespan(hub))
     app.state.hub = hub  # exposed for tests and diagnostics
     add_pages(app)

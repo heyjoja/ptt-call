@@ -54,3 +54,11 @@ class Moderation:
     def _limits(self, actor: str, cmd: Command, now: float) -> list[Event]:
         self.room.floor.set_limits(cmd.turn, cmd.claim)
         return [("limits", actor)]
+
+    async def end(self, actor: str, now: float) -> None:
+        """Main moderator only: tell everyone; the hub then closes the room and forgets it."""
+        if self.room.roles.by_user.get(actor) != "main":
+            await self.room.broadcast([("forbidden", actor)], now)
+            return
+        self.room.ended = True  # first, so nobody can join while we announce it
+        await self.room.broadcast([("ended", actor)], now)

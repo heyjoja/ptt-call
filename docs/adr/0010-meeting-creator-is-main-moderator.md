@@ -45,7 +45,7 @@ are and where they come from.
   Every snapshot carries `roles` (`{name: "main" | "moderator"}`, participants omitted).
 - **Roles belong to the live connection**: when someone leaves they lose it, so a later namesake
   is a plain participant (names are not identity). Appointments therefore do not survive a refresh.
-- Meetings live in memory with no expiry (marked `shortcut:` in `Hub.create`).
+- Meetings live in memory; closing them is covered by ADR 0014 (idle monitor and End meeting).
 - UI controls: see the slice 4 notes below.
 
 ## Implementation notes (slice 2, 2026-12-11): powers in `ModeratedFloor`

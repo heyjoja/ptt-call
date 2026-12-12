@@ -10,6 +10,7 @@ const MSG = {
   expired: "Turn over.",
   cut: "A moderator took the floor away.",
   forbidden: "Only moderators can do that.",
+  ended: "The main moderator ended the meeting.",
 };
 const ROLE = { main: " (main moderator)", moderator: " (moderator)" };
 const who = (u) => (u === me() ? "you" : u);
@@ -58,7 +59,8 @@ export function render(m) {
   renderModeration(m);
   syncMic(state.mine.holder);
   const own = m.user === me();
-  $("status").textContent = state.mine.pending ? "Your turn! Hold Space (or the button) to talk." : (own && MSG[m.type]) || "";
+  const note = m.type === "ended" ? MSG.ended : own && MSG[m.type];  // `ended` is for everyone
+  $("status").textContent = state.mine.pending ? "Your turn! Hold Space (or the button) to talk." : note || "";
 }
 
 export function startTimer() {
