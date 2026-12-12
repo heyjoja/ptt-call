@@ -50,6 +50,8 @@ function scheduleRetry(code, user) {
 function onClose(ev, code, user, opened) {
   disconnectAudio();
   state.pressed = false;
+  clearTimeout(state.tail);
+  state.tail = null;
   if (ev.code === 4412) clearSession(code);  // expired or unknown: ask the person to join again
   if (ev.code === 4412 || FATAL.has(ev.code) || !loadSession(code)) {
     const never = "could not reach the meeting: check your connection";  // the handshake itself failed

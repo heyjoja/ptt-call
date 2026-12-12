@@ -23,13 +23,15 @@ class RoomAudio:
     call_timeout = (
         2.0  # seconds one LiveKit call may take (the SDK's own default is 10)
     )
-    cooldown = 5.0  # after a real LiveKit failure, leave it alone for this long
+    cooldown = 3.0  # after repeated LiveKit failures, leave it alone for this long
+    trip_after = 2  # consecutive failures that open the breaker: a single hiccup must not cost a turn
 
     def __init__(self, gate: Gate, room: str) -> None:
         self._gate, self._room = gate, room
         self._speaker: str | None = None
         self._failing: tuple[str, bool] | None = None
         self._down_until = 0.0
+        self._failures = 0
 
     async def follow(self, speaker: str | None) -> None:
         if speaker == self._speaker or self._cooling():
@@ -49,12 +51,16 @@ class RoomAudio:
             async with asyncio.timeout(self.call_timeout):
                 await self._gate.set_can_publish(self._room, user, allowed)
         except ParticipantGone:
+            self._failures = 0  # LiveKit answered, so it is healthy
             # a revoke has nothing left to do; a grant is retried on the next change
             return not allowed
         except Exception:  # noqa: BLE001 - audio problems must never break the floor
-            self._down_until = time.monotonic() + self.cooldown
+            self._failures += 1
+            if self._failures >= self.trip_after:
+                self._down_until = time.monotonic() + self.cooldown
             self._report(user, allowed)
             return False
+        self._failures = 0
         self._failing = None
         return True
 

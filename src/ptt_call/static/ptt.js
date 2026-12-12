@@ -2,8 +2,28 @@
 import { $, state, send } from "./state.js";
 import { syncMic } from "./audio.js";
 
-const down = () => { state.pressed = true; send("take"); };
-const up = () => { state.pressed = false; send("release"); syncMic(false); };  // mute at once, do not wait for the server
+// After letting go, keep the floor and the microphone this long: the last words are still in flight (ADR 0019).
+const TAIL_MS = 600;
+
+function finish() {
+  state.tail = null;
+  state.pressed = false;
+  send("release");
+  syncMic(false);
+  state.refresh();
+}
+
+function down() {
+  if (state.tail) { clearTimeout(state.tail); state.tail = null; return state.refresh(); }  // pressed again: still talking
+  state.pressed = true;
+  send("take");
+}
+
+function up() {
+  if (!state.pressed || state.tail) return;  // not holding anything, or already finishing
+  state.tail = setTimeout(finish, TAIL_MS);
+  state.refresh();
+}
 const isSpace = (e) => e.code === "Space" && e.target.tagName !== "INPUT";
 
 $("ptt").onpointerdown = down;

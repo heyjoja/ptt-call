@@ -1,7 +1,7 @@
 // Draws a server snapshot: floor state, lists, push-to-talk button, status line.
 import { $, me, state, el } from "./state.js";
 import { renderModeration, memberActions, queueActions } from "./moderation.js";
-import { syncMic } from "./audio.js";
+import { syncMic, micReady, micFailed } from "./audio.js";
 
 const MSG = {
   lost: "Connection lost: your turn ended.",
@@ -34,12 +34,24 @@ function renderLists(m) {
   $("count").textContent = m.members.length;
 }
 
+function talkLabel(m) {
+  const { holder, pending } = state.mine;
+  if (holder && state.pressed) {  // I hold the floor and my finger is (or just was) on the button (ADR 0019)
+    if (micFailed()) return "Microphone problem: let go and try again";
+    return state.tail ? "Finishing…" : micReady() ? "Speak now" : "Wait…";
+  }
+  if (pending) return "Your turn: hold to talk";
+  const waiting = !holder && (m.queue.length > 0 || m.pending);
+  return waiting ? "Waiting for the queue" : "Hold to talk (or hold Space)";
+}
+
 function renderPtt(m) {
   const { holder, pending, queued } = state.mine;
-  const waiting = !holder && !pending && (m.queue.length > 0 || m.pending);
-  $("ptt").classList.toggle("talking", holder);
+  const talking = holder && state.pressed;
+  $("ptt").classList.toggle("talking", talking && micReady() && !micFailed());
+  $("ptt").classList.toggle("preparing", talking && !micReady() && !micFailed());
   $("ptt").classList.toggle("turn", pending);
-  $("ptt").textContent = pending ? "Your turn: hold to talk" : waiting ? "Waiting for the queue" : "Hold to talk (or hold Space)";
+  $("ptt").textContent = talkLabel(m);
   $("queue").textContent = queued || pending ? "Leave the queue" : "Request the floor";
 }
 
@@ -52,6 +64,8 @@ function renderHolder(m) {
 
 export function render(m) {
   if (m.type === "error") return;
+  state.last = m;
+  state.refresh = () => renderPtt(m);
   state.mine = { holder: m.holder === me(), pending: m.pending === me(), queued: m.queue.includes(me()) };
   renderHolder(m);
   renderLists(m);

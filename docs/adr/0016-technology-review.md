@@ -41,9 +41,10 @@ the code for what limits it from becoming a product. "Verified" means confirmed 
 **P0 (findings 1-4) implemented 2026-12-12**, each starting from a failing test:
 - **Ticker (1):** `Hub.tick` advances rooms concurrently, each with its own try/except and a time budget
   (`tick_budget`, 5 s), logging a failing streak once; `_ticker` also catches anything else and keeps going.
-- **LiveKit (2):** every call is bounded (`RoomAudio.call_timeout`, 2 s, instead of the SDK's 10) and a real
-  failure starts a cooldown (`cooldown`, 5 s) during which LiveKit is left alone, so a sick LiveKit costs one
-  timeout instead of one per event. "Participant not found" is not an outage: it is retried at the next change
+- **LiveKit (2):** every call is bounded (`RoomAudio.call_timeout`, 2 s, instead of the SDK's 10) and repeated
+  failures start a cooldown during which LiveKit is left alone, so a sick LiveKit costs a couple of timeouts
+  instead of one per event (first 1 failure and 5 s, retuned to 2 failures in a row and 3 s in ADR 0019 after a
+  single Cloud timeout silenced several turns). "Participant not found" is not an outage: it is retried at the next change
   without a cooldown, and counts as done when revoking someone who already left. A failed revoke is now retried,
   and the next speaker is granted only after it worked (this closes a gap of ADR 0011).
 - **Slow clients (3):** `Members.deliver` sends to everyone concurrently, and the WebSocket sender

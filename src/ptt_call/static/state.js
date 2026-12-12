@@ -1,6 +1,11 @@
 // Shared page state and tiny DOM helpers.
 export const $ = (id) => document.getElementById(id);
-export const state = { ws: null, deadline: null, pressed: false, mine: { holder: false, pending: false, queued: false } };
+export const state = {
+  ws: null, deadline: null, pressed: false, mine: { holder: false, pending: false, queued: false },
+  tail: null,  // timer of the release tail (ADR 0019); null when not releasing
+  last: null,  // last snapshot drawn
+  refresh: () => {},  // redraws the talk button; render.js sets it
+};
 export const me = () => $("user").value;
 
 export function send(type, extra = {}) {

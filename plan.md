@@ -1,9 +1,9 @@
 # Plan — ptt-call
 
 **Status:** the demo works end to end (floor control, moderation, audio through LiveKit, shareable link,
-meetings that close themselves). Next: hardening and production readiness. ADRs 0001-0015, 0017 and 0018 accepted, 0016 proposed.
+meetings that close themselves). Next: hardening and production readiness. ADRs 0001-0015 and 0017-0019 accepted, 0016 proposed.
 **Date:** 2026-12-12
-**Verification today:** 248 unit tests (100% line coverage), 43 real-browser E2E flows (Chrome + a real LiveKit server).
+**Verification today:** 250 unit tests (100% line coverage), 46 real-browser E2E flows (Chrome + a real LiveKit server).
 
 ## Problem
 In organizational calls and meetings, two things waste time:
@@ -67,6 +67,9 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
   Chrome, including a listener and a cut speaker forcing a publish.
 - **Audio budget** (ADR 0015): mono Opus capped at `PTT_AUDIO_BITRATE` (16 kbps), no RED, DTX on: ~12 kbps of
   payload per listener (11.5 measured through Cloud), down from ~75. Guarded by an E2E test.
+- **Talk cue and tail (ADR 0019):** after the floor is granted the button says "Wait..." until the microphone is
+  published plus 300 ms, then "Speak now" (~650 ms normally, ~970 ms the first turn, measured through Cloud);
+  after letting go the floor and microphone stay 600 ms ("Finishing..."), and pressing again cancels the release.
 - **Not measured:** real speech, DTX savings, quality beyond one informal listen, wire overhead (estimated
   +20 kbps from 20 ms packets), packet loss, mobile networks, latency.
 - **Remaining:** LiveKit webhooks instead of retrying (bounded calls and a cooldown are done, ADR 0016), token refresh for meetings over an hour,
