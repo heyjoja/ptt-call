@@ -1,10 +1,14 @@
 """Registry of meetings. A meeting exists once created and is guarded by a creator token."""
 
+import asyncio
+import logging
 import secrets
 
 from ptt_call.audio_gate import RoomAudio
 from ptt_call.livekit_gate import Audio
 from ptt_call.room import Room
+
+log = logging.getLogger(__name__)
 
 
 class Hub:
@@ -18,10 +22,20 @@ class Hub:
         self._tokens: dict[str, str] = {}
         self.audio: Audio | None = None  # set by the app when LiveKit is configured
         self.empty_limit = 120.0  # seconds an empty meeting lives before it is closed
+        self.tick_budget = (
+            5.0  # seconds one room may spend in a tick before it is cut off
+        )
+        self._failing: set[str] = set()
+
+    def _new_code(self) -> str:
+        code = secrets.token_urlsafe(6)
+        while code in self.rooms:  # never overwrite a meeting
+            code = secrets.token_urlsafe(6)
+        return code
 
     def create(self, now: float = 0.0) -> tuple[str, str]:
         """New meeting -> (code to share, secret creator token)."""
-        code, token = secrets.token_urlsafe(6), secrets.token_urlsafe(16)
+        code, token = self._new_code(), secrets.token_urlsafe(16)
         room = self.rooms[code] = Room(
             self.turn_limit, self.claim_limit, self.beat_limit
         )
@@ -40,11 +54,32 @@ class Hub:
         return known is not None and secrets.compare_digest(known, token)
 
     async def tick(self, now: float) -> None:
-        """Advance every floor, then close meetings that ended or stayed empty too long."""
-        for code, room in list(self.rooms.items()):
-            await room.tick(now)
-            if room.ended or self._expired(room, now):
-                await self._drop(code, room)
+        """Advance every room at once: a slow or failing room cannot hold up the others (ADR 0016)."""
+        rooms = list(self.rooms.items())
+        await asyncio.gather(
+            *(self._tick_room(code, room, now) for code, room in rooms)
+        )
+
+    async def _tick_room(self, code: str, room: Room, now: float) -> None:
+        try:
+            async with asyncio.timeout(self.tick_budget):
+                await room.tick(now)
+                if room.ended or self._expired(room, now):
+                    await self._drop(code, room)
+        except Exception as error:  # noqa: BLE001 - one room's bug must not stop the others
+            self._report(code, error)
+        else:
+            self._failing.discard(code)
+
+    def _report(self, code: str, error: Exception) -> None:
+        repeated = (
+            code in self._failing
+        )  # report a failing streak once, not every 0.5 s
+        self._failing.add(code)
+        level = logging.DEBUG if repeated else logging.ERROR
+        log.log(
+            level, "tick failed for meeting %s: %r", code, error, exc_info=not repeated
+        )
 
     def _expired(self, room: Room, now: float) -> bool:
         return room.idle_since is not None and now - room.idle_since >= self.empty_limit
@@ -52,4 +87,5 @@ class Hub:
     async def _drop(self, code: str, room: Room) -> None:
         self.rooms.pop(code, None)
         self._tokens.pop(code, None)
+        self._failing.discard(code)
         await room.audio.end()

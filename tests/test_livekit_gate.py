@@ -13,6 +13,7 @@ from tests.audio_support import CFG, FakeAPI
 def gate(monkeypatch: pytest.MonkeyPatch) -> LiveKitGate:
     monkeypatch.setattr(api, "LiveKitAPI", FakeAPI)
     FakeAPI.created = []
+    FakeAPI.error = None
     return LiveKitGate(CFG)
 
 

@@ -1,8 +1,10 @@
 """Shared fakes and constants for the audio tests."""
 
+import asyncio
 from typing import Any, ClassVar
 
 from ptt_call.audio_config import AudioConfig
+from ptt_call.audio_types import ParticipantGone
 
 SECRET = "s" * 40  # HS256 wants a long key
 CFG = AudioConfig(url="ws://localhost:7880", key="devkey", secret=SECRET)
@@ -14,16 +16,26 @@ class FakeGate:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, bool]] = []
         self.deleted: list[str] = []
-        self.fail = False
+        self.attempts = 0  # every call, successful or not
+        self.fail = False  # LiveKit is down
+        self.hang = False  # LiveKit does not answer
+        self.gone = False  # the participant is not in LiveKit
 
-    async def set_can_publish(self, room: str, identity: str, allowed: bool) -> None:
+    async def _behave(self) -> None:
+        self.attempts += 1
+        if self.hang:
+            await asyncio.sleep(3600)
+        if self.gone:
+            raise ParticipantGone("not in LiveKit")
         if self.fail:
             raise RuntimeError("livekit is down")
+
+    async def set_can_publish(self, room: str, identity: str, allowed: bool) -> None:
+        await self._behave()
         self.calls.append((room, identity, allowed))
 
     async def delete_room(self, room: str) -> None:
-        if self.fail:
-            raise RuntimeError("livekit is down")
+        await self._behave()
         self.deleted.append(room)
 
     async def close(self) -> None:
@@ -35,18 +47,26 @@ class FakeRoomService:
         self.requests: list[Any] = []
         self.deletions: list[Any] = []
 
+    error: Exception | None = None  # raised by every call when set
+
     async def update_participant(self, request: Any) -> None:
+        if self.error:
+            raise self.error
         self.requests.append(request)
 
     async def delete_room(self, request: Any) -> None:
+        if self.error:
+            raise self.error
         self.deletions.append(request)
 
 
 class FakeAPI:
     created: ClassVar[list["FakeAPI"]] = []
+    error: ClassVar[Exception | None] = None
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self.room, self.closed = FakeRoomService(), False
+        self.room.error = FakeAPI.error
         FakeAPI.created.append(self)
 
     async def aclose(self) -> None:

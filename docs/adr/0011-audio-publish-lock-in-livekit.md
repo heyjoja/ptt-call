@@ -35,9 +35,8 @@ client ignores the UI.
 - Known gaps (spike): (1) pressing PTT in the first moments after joining, before the browser has
   connected to LiveKit, makes the permission update fail ("participant not found"); it is retried
   on every room tick (0.5 s) while the holder keeps the floor, so it heals once the browser is
-  connected, and a failing streak is logged once, not every retry; (2) a failed revoke is logged but not retried (`shortcut:`
-  in `RoomAudio`), so a transient LiveKit error could leave a past speaker able to publish until
-  their token expires; (3) tokens last 1 hour, longer meetings need a refresh; (4) the browser asks
+  connected, and a failing streak is logged once, not every retry; (2) *fixed 2026-12-12 (ADR 0016):* a failed revoke used to be
+  only logged; it is now retried after a cooldown and the next speaker is granted only once it worked; (3) tokens last 1 hour, longer meetings need a refresh; (4) the browser asks
   for microphone permission the first time someone holds the floor; (5) any computer other than
   the host (a phone, a colleague using the ngrok URL) cannot reach a LiveKit on the host's
   `localhost`: observed on 2026-12-12 (the second computer never joined LiveKit and the server

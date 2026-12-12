@@ -1,6 +1,7 @@
 """FastAPI app: create meetings, WebSocket signaling for floor control, and the demo page."""
 
 import asyncio
+import logging
 import os
 import time
 from collections.abc import AsyncIterator, Callable
@@ -14,11 +15,16 @@ from ptt_call.livekit_gate import Audio
 from ptt_call.pages import add_pages
 from ptt_call.session import Member, member, serve
 
+log = logging.getLogger(__name__)
+
 
 async def _ticker(hub: Hub, interval: float = 0.5) -> None:
     while True:
         await asyncio.sleep(interval)
-        await hub.tick(time.monotonic())
+        try:
+            await hub.tick(time.monotonic())
+        except Exception:  # the loop must outlive any bug: it also expires every turn
+            log.exception("a tick failed; the loop keeps running")
 
 
 def _lifespan(hub: Hub) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:

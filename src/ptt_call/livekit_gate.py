@@ -5,7 +5,7 @@ from typing import NamedTuple, Self
 from livekit import api
 
 from ptt_call.audio_config import AudioConfig
-from ptt_call.audio_types import Gate
+from ptt_call.audio_types import Gate, ParticipantGone
 
 
 class LiveKitGate:
@@ -26,10 +26,19 @@ class LiveKitGate:
         request = api.UpdateParticipantRequest(
             room=room, identity=identity, permission=permission
         )
-        await self._client().room.update_participant(request)
+        try:
+            await self._client().room.update_participant(request)
+        except api.ServerError as error:
+            if error.code == "not_found":
+                raise ParticipantGone(identity) from error
+            raise
 
     async def delete_room(self, room: str) -> None:
-        await self._client().room.delete_room(api.DeleteRoomRequest(room=room))
+        try:
+            await self._client().room.delete_room(api.DeleteRoomRequest(room=room))
+        except api.ServerError as error:
+            if error.code != "not_found":  # an already-gone room is what we wanted
+                raise
 
     async def close(self) -> None:
         if self._api is not None:

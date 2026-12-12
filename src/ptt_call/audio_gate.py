@@ -1,8 +1,10 @@
 """Server-side lock on who may publish audio: only the floor holder (ADR 0011)."""
 
+import asyncio
 import logging
+import time
 
-from ptt_call.audio_types import Gate
+from ptt_call.audio_types import Gate, ParticipantGone
 
 log = logging.getLogger(__name__)
 
@@ -18,26 +20,39 @@ class NullAudio:
 
 
 class RoomAudio:
+    call_timeout = (
+        2.0  # seconds one LiveKit call may take (the SDK's own default is 10)
+    )
+    cooldown = 5.0  # after a real LiveKit failure, leave it alone for this long
+
     def __init__(self, gate: Gate, room: str) -> None:
         self._gate, self._room = gate, room
         self._speaker: str | None = None
         self._failing: tuple[str, bool] | None = None
+        self._down_until = 0.0
 
     async def follow(self, speaker: str | None) -> None:
-        if speaker == self._speaker:
+        if speaker == self._speaker or self._cooling():
             return
-        # revoke first; the old speaker may be gone from LiveKit already
-        await self._try(self._speaker, False)
-        if await self._try(speaker, True):
+        # Revoke first. Only move on once it worked: until then the old speaker may still be able to
+        # publish, and both steps are retried after the cooldown.
+        if await self._try(self._speaker, False) and await self._try(speaker, True):
             self._speaker = speaker
-        # shortcut: a failed revoke is only logged, not retried; harden with a reconcile loop
+
+    def _cooling(self) -> bool:
+        return time.monotonic() < self._down_until
 
     async def _try(self, user: str | None, allowed: bool) -> bool:
         if user is None:
             return True
         try:
-            await self._gate.set_can_publish(self._room, user, allowed)
+            async with asyncio.timeout(self.call_timeout):
+                await self._gate.set_can_publish(self._room, user, allowed)
+        except ParticipantGone:
+            # a revoke has nothing left to do; a grant is retried on the next change
+            return not allowed
         except Exception:  # noqa: BLE001 - audio problems must never break the floor
+            self._down_until = time.monotonic() + self.cooldown
             self._report(user, allowed)
             return False
         self._failing = None
@@ -60,6 +75,7 @@ class RoomAudio:
     async def end(self) -> None:
         """Close the meeting's room in LiveKit, kicking anyone still in it (ADR 0014)."""
         try:
-            await self._gate.delete_room(self._room)
+            async with asyncio.timeout(self.call_timeout):
+                await self._gate.delete_room(self._room)
         except Exception as error:  # noqa: BLE001 - LiveKit expires empty rooms by itself anyway
-            log.warning("could not close the LiveKit room %s: %s", self._room, error)
+            log.warning("could not close the LiveKit room %s: %r", self._room, error)

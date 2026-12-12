@@ -11,12 +11,12 @@ from starlette.websockets import WebSocketDisconnected
 
 from ptt_call.audio_config import mint_token
 from ptt_call.hub import Hub
-from ptt_call.members import Msg, Send
 from ptt_call.moderation import Command
 from ptt_call.room import Room
+from ptt_call.transport import sender
 
 NAME = r"^[A-Za-z0-9_-]{1,32}$"
-NOT_FOUND, FORBIDDEN, NAME_TAKEN, ENDED = 4404, 4403, 4409, 4410
+NOT_FOUND, FORBIDDEN, NAME_TAKEN = 4404, 4403, 4409
 NEEDS = {  # fields each message type must carry
     "appoint": ("target",),
     "revoke": ("target",),
@@ -93,17 +93,6 @@ def _refusal(hub: Hub, who: Member) -> int | None:
     return None
 
 
-def _sender(ws: WebSocket) -> Send:
-    """Deliver messages to this socket; after `ended`, close it (ADR 0014)."""
-
-    async def send(msg: Msg) -> None:
-        await ws.send_json(msg)
-        if msg["type"] == "ended":
-            await ws.close(code=ENDED)
-
-    return send
-
-
 async def _admit(hub: Hub, ws: WebSocket, who: Member) -> Room | None:
     await ws.accept()
     if (code := _refusal(hub, who)) is not None:
@@ -111,7 +100,7 @@ async def _admit(hub: Hub, ws: WebSocket, who: Member) -> Room | None:
         return None
     room = hub.rooms[who.room]
     try:
-        await room.join(who.user, _sender(ws), time.monotonic())
+        await room.join(who.user, sender(ws), time.monotonic())
     except ValueError:
         await ws.close(code=NAME_TAKEN)
         return None

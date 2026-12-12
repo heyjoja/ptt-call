@@ -1,7 +1,9 @@
 # Plan — ptt-call
 
-**Status:** in progress (Part 1 mostly done; ADR 0001-0009 accepted)
-**Date:** 2026-12-11
+**Status:** the demo works end to end (floor control, moderation, audio through LiveKit, shareable link,
+meetings that close themselves). Next: hardening and production readiness. ADRs 0001-0015 accepted, 0016 proposed.
+**Date:** 2026-12-12
+**Verification today:** 178 unit tests (100% line coverage), 34 real-browser E2E flows (Chrome + a real LiveKit server).
 
 ## Problem
 In organizational calls and meetings, two things waste time:
@@ -29,72 +31,89 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
   to the next in the queue.
 - Audio from a non-holder is never forwarded (enforced at the SFU, Part 2).
 
-## Part 1 — PTT (control layer)  [mostly DONE]
-- State machine per room (`floor.py`): `idle -> pending(user, claim deadline) -> holder(user,
-  turn deadline) -> idle | next`, plus a FIFO queue.
-- The shareable link is `/m/<code>`: the page puts the code in the address bar and opens prefilled from it (ADR 0013).
-- Meetings are created with `POST /meetings` (code + secret creator token); WebSocket signaling
-  `/ws/{code}?user={name}[&token=..]` (the token makes you the main moderator, ADR 0010). (ADR 0005, 0006, 0007). Client -> server:
-  `take | release | queue | cancel | beat | appoint | revoke | cut | give | move | remove |
-  limits | end`. Server -> clients: `joined | left | role | forbidden | cut | moved | limits | ended |
-  granted | queued | assigned | denied | released | expired | skipped | lost | dequeued`, each with
-  a snapshot (`holder`, `pending`, `queue`, `remaining`, `members`, `roles`, `limits`).
-- Limits, global via env: `PTT_TURN_LIMIT` (60 s), `PTT_CLAIM_LIMIT` (7 s), `PTT_BEAT_LIMIT` (3 s).
-  The page shows a countdown; the server revokes at expiry.
-- Client (demo page, ES modules in `static/`): hold-to-talk key + button, "Request the floor"
-  button, queue and connected lists, status messages, moderator panel and per-person controls. Key events only fire while the tab is focused.
-- Meetings close themselves: the main moderator can end one (button, confirmation), and an empty
-  one is closed after `PTT_EMPTY_LIMIT` seconds (120 by default), deleting its LiveKit room and
-  forgetting its link and creator token (ADR 0014).
-- Edge cases handled: holder disconnects, lost key-up (heartbeat, ADR 0008, plus window blur),
-  simultaneous presses (one winner, `tests/test_race.py`), duplicate names, bad messages.
-- **Remaining in Part 1:** turn/claim limits per room, and moderators (creator = main moderator,
-  appoints others, ADR 0010; all 4 slices done: Create meeting, creator secret, roles, appoint/revoke, the powers in
-  `moderated_floor.py`, their authorized server messages (`moderation.py`) and the page controls); mic gating on the granted turn
-  arrives with Part 2.
+## Part 1 — PTT control layer  [DONE for the demo]
+- **State machine** (`floor.py`, `moderated_floor.py`): `idle -> pending(user, claim deadline) -> holder(user,
+  turn deadline) -> idle | next`, a FIFO queue, and the moderator powers: cut, give, move, remove, change
+  limits (ADR 0001, 0006, 0010).
+- **Meetings:** `POST /meetings` returns a code and a secret creator token; the shareable link is
+  `/m/<code>` (ADR 0013). A meeting ends with the main moderator's End button, or after `PTT_EMPTY_LIMIT`
+  seconds empty (120 by default), which also deletes its LiveKit room (ADR 0014).
+- **Roles:** the creator is the main moderator and appoints others; roles belong to the live connection
+  (ADR 0010).
+- **Signaling:** `/ws/{code}?user={name}[&token=..]` (ADR 0005, 0006, 0007). Client -> server:
+  `take | release | queue | cancel | beat | appoint | revoke | cut | give | move | remove | limits | end`.
+  Server -> clients: `joined | left | role | forbidden | cut | moved | limits | ended | granted | queued |
+  assigned | denied | released | expired | skipped | lost | dequeued | audio`, each (except `audio`) with a
+  snapshot: `holder`, `pending`, `queue`, `remaining`, `members`, `roles`, `limits`.
+- **Limits** (env, adjustable live by moderators): `PTT_TURN_LIMIT` 60 s, `PTT_CLAIM_LIMIT` 7 s,
+  `PTT_BEAT_LIMIT` 3 s, `PTT_EMPTY_LIMIT` 120 s.
+- **Edge cases handled:** holder disconnects, lost key-up (heartbeat, ADR 0008, plus window blur),
+  simultaneous presses (one winner), duplicate names, malformed messages, joins to unknown or ended meetings.
+- **Client (demo page, ES modules in `static/`, no build step):** hold-to-talk key and button, request-the-floor
+  button, queue and connected lists, countdown, status messages, moderator panel, End meeting, address bar
+  link, audio status line.
+- **Known gaps:** no reconnection (a refresh re-joins as a plain participant and an appointed role is lost);
+  identity is a self-declared name; the main role cannot be handed over; no per-meeting limits at creation.
 
-## Part 2 — Audio (media layer)  [spike DONE, ADR 0011]
-- Transport: WebRTC (low latency, NAT traversal, built-in echo cancellation/noise suppression).
-- Codec: Opus, mono voice profile, ~24-32 kbps.
-- Topology: SFU, not P2P mesh. The SFU is also the natural enforcement point: it drops audio
-  packets from anyone who does not hold the floor.
-- Use an existing SFU (LiveKit) and add only the floor-control service on top (Python),
-  instead of writing media routing ourselves. See ADR 0002.
-- Radio feel (optional, later): short "roger" tone on grant/release.
-- **Done (milestone 3):** listen-only LiveKit tokens sent on join; the server grants publish
-  permission to the floor holder only (revoking the previous one first, before announcing the
-  floor event); the page publishes the microphone only while it holds the floor and mutes at once
-  on key-up. Verified in real Chrome against a real `livekit-server`, including a listener and a cut
-  speaker forcing a publish. Off unless `LIVEKIT_*` is set.
-- **Audio budget (ADR 0015):** mono Opus capped at `PTT_AUDIO_BITRATE` (16 kbps), no RED, DTX on:
-  ~12 kbps of payload per listener, down from ~75; guarded by an E2E bandwidth test. Not measured:
-  real speech, DTX savings, quality beyond one informal listen (16 kbps judged good), wire overhead (estimated +20 kbps from 20 ms packets).
-- **Remaining:** retry/reconcile when a permission change fails, token refresh for meetings over
-  an hour, ask for the microphone permission before the first turn, measure latency on real
-  networks, phone access (needs LiveKit Cloud or the same network, see ADR 0011), decide
-  self-hosted vs. Cloud (decided: Cloud for the shared demo, ADR 0012).
+## Part 2 — Audio (media layer)  [DONE for the demo]
+- WebRTC through an existing SFU, LiveKit (ADR 0002); LiveKit Cloud for the shared demo, a local server for
+  development and E2E (ADR 0012).
+- **The lock lives in the SFU** (ADR 0011): everyone joins listen-only; the server grants publish permission to
+  the floor holder only, revoking the previous one first and before announcing the floor event. Verified in real
+  Chrome, including a listener and a cut speaker forcing a publish.
+- **Audio budget** (ADR 0015): mono Opus capped at `PTT_AUDIO_BITRATE` (16 kbps), no RED, DTX on: ~12 kbps of
+  payload per listener (11.5 measured through Cloud), down from ~75. Guarded by an E2E test.
+- **Not measured:** real speech, DTX savings, quality beyond one informal listen, wire overhead (estimated
+  +20 kbps from 20 ms packets), packet loss, mobile networks, latency.
+- **Remaining:** LiveKit webhooks instead of retrying (bounded calls and a cooldown are done, ADR 0016), token refresh for meetings over an hour,
+  ask for the microphone before the first turn, longer packet time, optional "roger" tone.
 
 ## Milestones (each starts with failing tests, per TDD)
-1. **Floor state machine (DONE 2026-12-11, `src/ptt_call/floor.py`)** — pure logic, no network. Tests: grant, deny, release, expiry,
-   disconnect, race.
-2. **Signaling server (DONE 2026-12-11, `server.py`, `room.py`, `hub.py`, ADR 0005; demo page at `/`, no audio)** — WebSocket events wrapping the state machine.
-3. **Audio spike (DONE 2026-12-11, ADR 0011)** — two clients, one room, audio flows only for the floor holder.
-4. **Client UI** — PTT button/hotkey, speaker indicator, countdown, queue. (Basic version exists in the demo page, ADR 0009 E2E; real UI to design.)
-5. **Hardening** — reconnects, (heartbeat DONE 2026-12-11, ADR 0008), load test on one room with ~50 listeners.
+1. **Floor state machine** — DONE 2026-12-11.
+2. **Signaling server** — DONE 2026-12-11 (ADR 0005).
+3. **Audio** — DONE 2026-12-11/12 (ADR 0011, 0015).
+4. **Client UI** — DONE as a demo (plain JS modules). A proper design and a framework decision wait until the UI grows.
+5. **Hardening** — IN PROGRESS: heartbeat done (ADR 0008). Server reliability (ADR 0016 P0) done: supervised loop,
+   bounded LiveKit calls, slow-client isolation, unique codes. Next: reconnection with a resume token; load test with
+   ~50 listeners.
+6. **Production readiness** — NOT STARTED: CI, container, hosting with TLS, health check, observability,
+   access control (ADR 0016).
 
 ## Decisions
-- PTT is only for talking; a "Request the floor" button queues; queue beats pressing PTT; a user assigned from the queue has 7 s to take the turn, else skipped (ADR 0006).
-- Busy floor -> requests are queued (FIFO).
-- Moderator powers: take the floor away, give it to someone, manage the queue, adjust turn/claim limits; creation via a "Create meeting" button with a secret creator token (ADR 0010).
-- The meeting creator is always the main moderator and can appoint other moderators (ADR 0010); it replaces the earlier "moderators only if defined at call start".
-- Server language: Python (ADR 0003, accepted).
-- Platform: web only (browser client, no desktop/mobile apps).
-- Audio: use an existing SFU, LiveKit (ADR 0002, accepted); we do not build one.
+- PTT only talks; a "Request the floor" button queues; the queue beats pressing PTT; a user assigned from the
+  queue has 7 s to take the turn (ADR 0006).
+- The creator is always the main moderator and appoints others; moderators can cut, give, reorder and adjust
+  limits; only the main moderator can end the meeting (ADR 0010, 0014).
+- Server in Python with FastAPI (ADR 0003); web only (ADR 0004); audio through LiveKit, which we do not
+  rebuild (ADR 0002, 0011); LiveKit Cloud for the shared demo (ADR 0012).
+- The meeting code lives in the address bar; the creator token never does (ADR 0013).
+- Voice at 16 kbps (ADR 0015).
+- Client stack for the demo: plain ES modules plus the vendored `livekit-client`; revisit when the UI grows.
 
 ## Open questions
-- Moderators appointed any time or only at creation? Can the main moderator hand over the role, and what if they disconnect?
-- Web client stack (framework, or plain JS + LiveKit JS SDK)?
-- Do we need recording/transcription (affects media topology)?
+- Can the main moderator hand over the role, and what happens if they disconnect?
+- Appointed moderators: any time or only at creation? Should they survive a reconnection?
+- Do we need recording or transcription (it changes the media topology)?
+- Access model: public links, a passcode per meeting, or accounts?
+- Target scale: how many concurrent meetings and participants per meeting? (decides whether one instance is enough)
+- Where does it run for real (hosting, region, budget)?
+
+## Technology backlog (ADR 0016, proposed)
+Findings marked *verified* come from reading the code; *hypothesis* means not reproduced.
+- **P0, small and important (DONE 2026-12-12, ADR 0016, verified with 11 deliberate breakages):** (1) supervise the server ticker, which has no exception handling, so one error
+  silently stops turn expiry and the idle monitor for every room (*verified*); (2) bound and isolate LiveKit
+  calls, which run inside the global tick with a 10 s SDK timeout (*verified*); (3) isolate slow clients with a
+  bounded outbound queue (*hypothesis*); (4) refuse a duplicate meeting code (*verified*, negligible odds).
+- **P1, product:** (5) reconnection with a resume token; (6) identity and access: signed join tokens, WebSocket
+  Origin check, rate limit on creating meetings; (7) LiveKit webhooks instead of guessing, token refresh,
+  microphone permission before the first turn.
+- **P2, production:** (8) CI, container, hosting, health check; (9) logs, metrics, error tracking; (10) typed
+  protocol: Pydantic models for server messages and generated TypeScript types.
+- **P3, scale and quality:** (11) more than one instance (sticky routing by code first), snapshot deltas;
+  (12) automated mutation testing, cross-browser and mobile E2E, packet-loss and load tests; (13) audio: packet
+  time, listening tests on phones, iOS Safari; (14) TypeScript and a light framework when the UI outgrows modules.
+- **Keeping:** Python and FastAPI, LiveKit as the SFU, in-memory state on a single instance until the target scale
+  says otherwise, plain JS for the demo.
 
 ## Out of scope (for now)
-Video, screen sharing, chat, auth/accounts beyond a room join token.
+Video, screen sharing, chat, recording, accounts beyond a meeting join token.

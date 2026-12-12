@@ -36,6 +36,7 @@ def test_nobody_speaking_revokes_and_repeats_do_nothing() -> None:
 def test_a_failing_gate_is_swallowed_and_retried_on_the_next_change() -> None:
     gate = FakeGate()
     audio = RoomAudio(gate, "r1")
+    audio.cooldown = 0.0  # retry at once; the cooldown itself is covered in test_room_audio_resilience
     gate.fail = True
     follow(audio, "ana")  # must not raise: the floor keeps working without audio
     gate.fail = False
@@ -43,15 +44,16 @@ def test_a_failing_gate_is_swallowed_and_retried_on_the_next_change() -> None:
     assert gate.calls == [("r1", "ana", True)]
 
 
-def test_a_failed_revoke_does_not_block_the_next_grant() -> None:
+def test_a_failed_revoke_is_retried_before_the_next_speaker_is_granted() -> None:
     gate = FakeGate()
     audio = RoomAudio(gate, "r1")
+    audio.cooldown = 0.0
     follow(audio, "ana")
     gate.fail = True
-    follow(audio, None)  # the old speaker may already be gone from LiveKit
+    follow(audio, None)  # the revoke fails: as far as we know ana can still publish
     gate.fail = False
     follow(audio, "bob")
-    assert ("r1", "bob", True) in gate.calls
+    assert gate.calls[1:] == [("r1", "ana", False), ("r1", "bob", True)]
 
 
 def test_null_audio_does_nothing() -> None:
@@ -75,6 +77,7 @@ def test_a_new_failure_after_a_success_is_reported_again(
 ) -> None:
     gate = FakeGate()
     audio = RoomAudio(gate, "r1")
+    audio.cooldown = 0.0
     with caplog.at_level(logging.WARNING, logger="ptt_call.audio_gate"):
         gate.fail = True
         follow(audio, "ana")
