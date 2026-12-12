@@ -1,9 +1,9 @@
 # Plan — ptt-call
 
 **Status:** the demo works end to end (floor control, moderation, audio through LiveKit, shareable link,
-meetings that close themselves). Next: hardening and production readiness. ADRs 0001-0015 and 0017-0019 accepted, 0016 proposed.
+meetings that close themselves). Next: hardening and production readiness. ADRs 0001-0015 and 0017-0021 accepted, 0016 proposed.
 **Date:** 2026-12-12
-**Verification today:** 250 unit tests (100% line coverage), 46 real-browser E2E flows (Chrome + a real LiveKit server).
+**Verification today:** 261 unit tests (100% line coverage), 59 real-browser E2E flows (Chrome + a real LiveKit server).
 
 ## Problem
 In organizational calls and meetings, two things waste time:
@@ -45,13 +45,14 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
   Server -> clients: `joined | left | role | forbidden | cut | moved | limits | ended | granted | queued |
   assigned | denied | released | expired | skipped | lost | dequeued | resumed | audio | session`, each (except `audio`) with a
   snapshot: `holder`, `pending`, `queue`, `remaining`, `members`, `roles`, `limits`.
-- **Limits** (env, adjustable live by moderators): `PTT_TURN_LIMIT` 60 s, `PTT_CLAIM_LIMIT` 7 s,
+- **Limits** (env defaults for API-made meetings; **chosen in the form that "Create a meeting" reveals, starting at 60 s / 7 s, and shown to everyone**, ADR 0021): `PTT_TURN_LIMIT` 60 s, `PTT_CLAIM_LIMIT` 7 s,
   `PTT_BEAT_LIMIT` 3 s, `PTT_EMPTY_LIMIT` 120 s, `PTT_GRACE_LIMIT` 15 s.
 - **Edge cases handled:** holder disconnects, lost key-up (heartbeat, ADR 0008, plus window blur),
   simultaneous presses (one winner), duplicate names, malformed messages, joins to unknown or ended meetings.
-- **Client (demo page, ES modules in `static/`, no build step):** hold-to-talk key and button, request-the-floor
-  button, queue and connected lists, countdown, status messages, moderator panel, End meeting, address bar
-  link, audio status line.
+- **Client (demo page, ES modules in `static/`, no build step), restyled after the reference design (ADR 0020):**
+  lobby (name first, the rules for a new meeting, then Create a meeting, which also joins you as moderator, or join with a code) and meeting views; a stage showing who has the floor, participant tiles with avatars and
+  role badges, a control bar (request the floor, hold to talk, End meeting), a floor-queue panel with the
+  a Meeting rules card, a moderator panel (take the floor away), a Share meeting link button, and Poppins vendored. Responsive down to phone width.
 - **Reconnection (ADR 0017):** a refresh or a dropped connection keeps role and queue place for the grace
   period (`PTT_GRACE_LIMIT`, 15 s); the page reconnects by itself and rejoins on reload.
 - **Names (ADR 0018):** real names with spaces and accents in any script (1-32 characters); every refusal is a

@@ -1,7 +1,8 @@
 // Creating and joining a meeting from the page, and opening a shared link.
 import { $, me } from "./state.js";
 import { connect } from "./connection.js";
-import { creatorToken, loadSession, showInUrl } from "./session.js";
+import { creatorToken, loadSession } from "./session.js";
+import { setMode } from "./ui.js";
 
 const LINK = /^\/m\/([A-Za-z0-9_-]{1,32})$/;  // the shareable link: /m/<code>
 
@@ -15,14 +16,29 @@ function openSharedLink() {
   connect(code, saved.user);  // a refresh: back in without clicking anything (ADR 0017)
 }
 
+const say = (text) => { $("status").textContent = text; };
+
+const FIELDS = [["new-turn", "turn_limit"], ["new-claim", "claim_limit"]];
+const chosenRules = () => Object.fromEntries(FIELDS.filter(([id]) => $(id).value !== "").map(([id, key]) => [key, Number($(id).value)]));
+
+// "Start the meeting" creates one with the chosen rules and walks you in as its creator (the name comes first).
 async function createMeeting() {
-  const { code, token } = await (await fetch("/meetings", { method: "POST" })).json();
-  creatorToken.set(code, token);
-  $("room").value = code;
-  showInUrl(code);
-  $("user").focus();
+  const name = me().trim();
+  if (!name) { say("Type your name first, then create the meeting."); return $("user").focus(); }
+  if (!FIELDS.every(([id]) => $(id).reportValidity())) return;  // a silly rule: the browser says what is wrong
+  try {
+    const reply = await fetch("/meetings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(chosenRules()) });
+    if (!reply.ok) throw new Error(String(reply.status));
+    const { code, token } = await reply.json();
+    creatorToken.set(code, token);
+    connect(code, name);
+  } catch {
+    say("Could not create the meeting: check your connection and try again.");
+  }
 }
 
+$("create-open").onclick = () => setMode("create");  // the rules form appears only now
+$("create-back").onclick = () => setMode("choose");
 $("create").onclick = createMeeting;
 $("join").onsubmit = (event) => { event.preventDefault(); connect($("room").value, me()); };
 openSharedLink();

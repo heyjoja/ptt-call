@@ -3,49 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ptt-call demo</title>
+<title>ptt-call</title>
 <link rel="icon" href="data:,">
-<style>
-  body { font: 16px system-ui, sans-serif; max-width: 28rem; margin: 2rem auto; padding: 0 1rem; }
-  input, button { font: inherit; padding: .5rem; }
-  #ptt { width: 100%; height: 6rem; margin: 1rem 0; font-size: 1.25rem; user-select: none; touch-action: none; }
-  #ptt.talking { background: #2e7d32; color: #fff; }
-  #ptt:disabled, #queue:disabled { opacity: .5; }
-  #ptt.turn { outline: 4px solid #f9a825; }
-  #ptt.preparing { background: #f9a825; color: #000; }
-  .card { border: 1px solid #8884; border-radius: .5rem; padding: .75rem; margin: .5rem 0; }
-  ul { margin: .25rem 0; padding-left: 1.25rem; }
-  ol { margin: .25rem 0; padding-left: 1.25rem; }
-  li button { margin-left: .35rem; padding: .1rem .4rem; font-size: .8rem; }
-  #limits { margin-top: .5rem; }
-  #limits input { width: 4rem; }
-</style>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/components.css">
 </head>
-<body>
-<h1>ptt-call</h1>
-<button id="create" type="button">Create meeting</button>
-<form id="join">
-  <input id="room" placeholder="meeting code" aria-label="Meeting code" size="10" required>
-  <input id="user" placeholder="your name" aria-label="Name" size="10" required>
-  <button>Join</button>
-</form>
-<button id="ptt" disabled>Hold to talk (or hold Space)</button>
-<button id="queue" disabled>Request the floor</button>
-<div class="card">Speaking: <b id="holder">nobody</b> <span id="timer"></span><br><small id="limits-info"></small><br><small id="audio-status">Audio: not configured</small></div>
-<div class="card" id="mod-panel" hidden>
-  Moderator:
-  <button type="button" data-action="cut" disabled>Take the floor away</button>
-  <button type="button" id="end-meeting" data-action="end" hidden>End meeting</button>
-  <form id="limits">
-    Turn <input id="turn-limit" type="number" min="1" step="1" aria-label="Turn limit (seconds)" size="4">
-    Claim <input id="claim-limit" type="number" min="1" step="1" aria-label="Claim window (seconds)" size="4">
-    <button>Apply limits</button>
-  </form>
+<body data-view="lobby">
+<div class="app">
+  <aside class="rail panel" aria-label="ptt-call">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="18" cy="15" r="9"/><path d="M2 40c0-9 7-15 16-15s16 6 16 15z"/>
+      <circle cx="35" cy="20" r="7" opacity=".55"/><path d="M30 32c9-2 17 3 17 10H33c0-4-1-7-3-10z" opacity=".55"/>
+    </svg>
+    <span id="me-avatar" class="avatar" hidden></span>
+  </aside>
+
+  <main class="main panel">
+    <header class="top">
+      <div>
+        <h1>Push-to-talk meeting</h1>
+        <p class="meta"><span id="today"></span><span id="live-chip" class="chip"></span></p>
+      </div>
+      <button id="share" type="button" class="share">Share meeting link</button>
+    </header>
+
+    <p id="status" role="status" class="notice"></p>
+
+    <section class="stage">
+      <div id="lobby" data-mode="choose">
+        <h2>Start or join a meeting</h2>
+        <p class="hint">Type your name, then join a meeting with its code or create a new one.</p>
+        <label>Your name <input id="user" form="join" placeholder="e.g. Juan Pérez" aria-label="Name" autocomplete="name" required></label>
+        <div class="mode-choose">
+          <form id="join">
+            <label>Meeting code <input id="room" placeholder="e.g. a1B2c3D4" aria-label="Meeting code" autocomplete="off" required></label>
+            <button class="primary">Join the meeting</button>
+          </form>
+          <p class="or"><span>or</span></p>
+          <button id="create-open" type="button" class="ghost">Create a meeting</button>
+        </div>
+        <div class="mode-create">
+          <fieldset class="rules-form">
+            <legend>Rules for this meeting</legend>
+            <label>Each turn lasts up to <input id="new-turn" type="number" step="1" value="60" min="5" max="3600" aria-label="Turn limit in seconds"> s</label>
+            <label>Time to start when called <input id="new-claim" type="number" step="1" value="7" min="1" max="120" aria-label="Seconds to take your turn"> s</label>
+            <small>Everyone will see these rules. They cannot be changed once the meeting starts.</small>
+          </fieldset>
+          <button id="create" type="button" class="primary">Start the meeting</button>
+          <button id="create-back" type="button" class="ghost">Back</button>
+        </div>
+      </div>
+      <div id="stage-live">
+        <span id="stage-avatar" class="avatar big empty"></span>
+        <h2 id="stage-title">The floor is free</h2>
+        <p id="stage-hint" class="hint">Hold the button below to talk.</p>
+        <span class="pill stage-pill">Speaking: <b id="holder">nobody</b></span>
+        <span id="timer" class="chip stage-timer"></span>
+      </div>
+    </section>
+
+    <section class="roster">
+      <h2>Participants <span class="count-pill" id="count">0</span></h2>
+      <ul id="members" class="tiles"></ul>
+    </section>
+
+    <div class="controls">
+      <button id="queue" disabled>Request the floor</button>
+      <button id="ptt" disabled>Hold to talk (or hold Space)</button>
+      <button type="button" id="end-meeting" data-action="end" hidden>End meeting</button>
+    </div>
+  </main>
+
+  <aside class="side panel">
+    <h2>Floor queue</h2>
+    <p class="hint">People waiting to talk, in order. Moderators can reorder them.</p>
+    <ol id="queue-list" class="queue"></ol>
+    <div class="card" id="mod-panel" hidden>
+      <h3>Moderator tools</h3>
+      <button type="button" data-action="cut" disabled>Take the floor away</button>
+      <small>The rules were set when the meeting was created.</small>
+    </div>
+    <div class="card rules">
+      <h3>Meeting rules</h3>
+      <ul id="rules-list"></ul>
+      <small id="limits-info"></small>
+      <small id="audio-status">Audio: not configured</small>
+    </div>
+  </aside>
 </div>
-<div class="card">Queue: <ol id="queue-list"></ol></div>
-<div class="card">Connected (<span id="count">0</span>): <ul id="members"></ul></div>
-<div id="status" role="status"></div>
 <script src="/static/vendor/livekit-client.umd.js"></script>
 <script type="module" src="/static/app.js"></script>
+  <dialog id="notice" aria-labelledby="notice-title">
+    <h2 id="notice-title">Meeting not found</h2>
+    <p id="notice-text"></p>
+    <button id="notice-ok" type="button" class="primary">OK</button>
+  </dialog>
 </body>
 </html>

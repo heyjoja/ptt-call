@@ -12,6 +12,7 @@ from fastapi import Depends, FastAPI, WebSocket
 
 from ptt_call.hub import Hub
 from ptt_call.livekit_gate import Audio
+from ptt_call.meetings import add_meeting_routes
 from ptt_call.pages import add_pages
 from ptt_call.protocol import Member
 from ptt_call.session import member, serve
@@ -45,11 +46,6 @@ def _env_limit(value: float | None, name: str, default: str) -> float:
 
 
 def _add_routes(app: FastAPI, hub: Hub) -> None:
-    @app.post("/meetings")
-    async def create_meeting() -> dict[str, str]:
-        code, token = hub.create(time.monotonic())
-        return {"code": code, "token": token}
-
     @app.websocket("/ws/{room}")
     async def ws(websocket: WebSocket, who: Annotated[Member, Depends(member)]) -> None:
         await serve(hub, websocket, who)
@@ -71,6 +67,7 @@ def create_app(
     app = FastAPI(lifespan=_lifespan(hub))
     app.state.hub = hub  # exposed for tests and diagnostics
     add_pages(app)
+    add_meeting_routes(app, hub)
     _add_routes(app, hub)
     return app
 

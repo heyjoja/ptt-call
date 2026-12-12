@@ -34,11 +34,18 @@ class Hub:
             code = secrets.token_urlsafe(6)
         return code
 
-    def create(self, now: float = 0.0) -> tuple[str, str]:
+    def create(
+        self,
+        now: float = 0.0,
+        turn_limit: float | None = None,
+        claim_limit: float | None = None,
+    ) -> tuple[str, str]:
         """New meeting -> (code to share, secret creator token)."""
         code, token = self._new_code(), secrets.token_urlsafe(16)
         room = self.rooms[code] = Room(
-            self.turn_limit, self.claim_limit, self.beat_limit
+            turn_limit or self.turn_limit,
+            claim_limit or self.claim_limit,
+            self.beat_limit,
         )
         room.grace = self.grace
         room.idle_since = now  # nobody has joined yet: the countdown starts at creation

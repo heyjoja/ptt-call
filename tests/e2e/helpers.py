@@ -22,6 +22,8 @@ VIEW_JS = """() => ({
   limitsInfo: document.getElementById('limits-info').textContent,
   audio: document.getElementById('audio-status').textContent,
   count: document.getElementById('count').textContent,
+  stageTitle: document.getElementById('stage-title')?.textContent,
+  view: document.body.dataset.view,
 })"""
 BLUR_JS = "window.dispatchEvent(new Event('blur'))"
 DROP_BEATS_JS = """() => { const send = WebSocket.prototype.send;
@@ -48,14 +50,20 @@ class Client:
     def join(self, base_url: str, room: str | None = None) -> str:
         """Join `room`, or create a new meeting first (room=None). Returns the meeting code."""
         self.page.goto(base_url)
+        self.page.fill("#user", self.name)
         if room is None:
-            self.page.click("#create")
-            self.page.wait_for_function("document.getElementById('room').value !== ''")
+            self.page.click(
+                "#create-open"
+            )  # opens the creation form (rules start at 60 s and 7 s)...
+            self.page.fill(
+                "#new-claim", "2"
+            )  # ...the E2E suite wants a short claim window
+            self.page.click("#create")  # creates the meeting and walks the creator in
+            self.page.wait_for_function("document.body.dataset.view === 'live'")
             room = self.page.input_value("#room")
         else:
             self.page.fill("#room", room)
-        self.page.fill("#user", self.name)
-        self.page.click("#join button")
+            self.page.click("#join button")
         self.code = room
         return room
 
@@ -83,8 +91,3 @@ class Client:
         selector += f'[data-target="{target}"]' if target else ""
         selector += f'[data-index="{index}"]' if index else ""
         self.page.click(selector)
-
-    def set_limits(self, turn: int, claim: int) -> None:
-        self.page.fill("#turn-limit", str(turn))
-        self.page.fill("#claim-limit", str(claim))
-        self.page.click("#limits button")

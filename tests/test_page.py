@@ -1,8 +1,11 @@
+import re
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 
 from starlette.testclient import TestClient
+
+from ptt_call.rules import CLAIM_RANGE, TURN_RANGE
 
 PAGE = Path(__file__).parent.parent / "src" / "ptt_call" / "static" / "index.html"
 
@@ -54,3 +57,30 @@ def test_page_loads_the_vendored_livekit_client_before_the_app() -> None:
     html = PAGE.read_text()
     lib, app = "/static/vendor/livekit-client.umd.js", "/static/app.js"
     assert lib in html and html.index(lib) < html.index(app)
+
+
+def test_the_stylesheets_and_fonts_the_page_uses_are_served(client: TestClient) -> None:
+    sheets = re.findall(r'href="(/static/[^"]+\.css)"', PAGE.read_text())
+    assert len(sheets) >= 2
+    for href in sheets:
+        res = client.get(href)
+        assert res.status_code == 200 and "text/css" in res.headers["content-type"]
+        for font in re.findall(r'url\("(/static/[^"]+\.woff2)"\)', res.text):
+            assert client.get(font).status_code == 200, font
+
+
+def test_the_rule_fields_start_at_60_and_7_and_their_ranges_match_the_server() -> None:
+    html = PAGE.read_text()
+
+    def field(field_id: str) -> dict[str, str]:
+        tag = re.search(rf'<input id="{field_id}"[^>]*>', html)
+        assert tag, field_id
+        return dict(re.findall(r'(\w+)="([^"]*)"', tag.group(0)))
+
+    turn, claim = field("new-turn"), field("new-claim")
+    assert (turn["value"], claim["value"]) == (
+        "60",
+        "7",
+    )  # always these, whatever the server's env says
+    assert (int(turn["min"]), int(turn["max"])) == TURN_RANGE
+    assert (int(claim["min"]), int(claim["max"])) == CLAIM_RANGE

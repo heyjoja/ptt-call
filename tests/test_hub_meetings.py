@@ -42,3 +42,17 @@ def test_meeting_survives_when_everyone_leaves() -> None:
     asyncio.run(room.join("ana", Inbox(), 0))
     asyncio.run(room.leave("ana", 1))
     assert hub.get(code) is room
+
+
+def test_a_meeting_can_be_created_with_its_own_rules() -> None:
+    hub = Hub(turn_limit=60, claim_limit=7)
+    code, _ = hub.create(0, turn_limit=30, claim_limit=5)
+    floor = hub.rooms[code].floor
+    assert (floor.turn_limit, floor.claim_limit) == (30, 5)
+
+
+def test_rules_left_out_fall_back_to_the_hub_defaults() -> None:
+    hub = Hub(turn_limit=60, claim_limit=7)
+    code, _ = hub.create(0, turn_limit=45)
+    floor = hub.rooms[code].floor
+    assert (floor.turn_limit, floor.claim_limit) == (45, 7)

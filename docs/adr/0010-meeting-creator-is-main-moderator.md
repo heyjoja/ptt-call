@@ -83,6 +83,7 @@ the caller's role). Semantics chosen:
   (turn / claim, prefilled and not overwritten while typing); the current limits are shown to
   everyone. Queue entries get up / down / remove buttons; connected people get "Give floor"; only
   the main moderator sees "Make moderator" / "Remove moderator".
+- *Revised (ADR 0021):* the limits form was removed from the panel; the turn and claim limits are now chosen when the meeting is created.
 - Hiding buttons is only UX: the server authorizes every message (slice 3).
 - Buttons are blurred after a click so Space keeps meaning push-to-talk.
 - 6 new E2E flows (appoint/revoke, cut, give, reorder/remove, limits, who sees what); verified

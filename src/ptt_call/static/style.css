@@ -1,0 +1,58 @@
+/* Base and layout (ADR 0020). Colors and type follow the reference design: soft panels, blue accent. */
+@font-face { font-family: "Poppins"; font-weight: 400; font-display: swap; src: url("/static/vendor/fonts/poppins-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 500; font-display: swap; src: url("/static/vendor/fonts/poppins-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 600; font-display: swap; src: url("/static/vendor/fonts/poppins-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 700; font-display: swap; src: url("/static/vendor/fonts/poppins-latin-700-normal.woff2") format("woff2"); }
+
+:root {
+  --bg: #fff; --panel: #f7f8fb; --card: #fff; --ink: #14171f; --muted: #7c8392; --line: #e6e9f0;
+  --blue: #2f66e8; --blue-soft: #e8efff; --red: #e0484f; --green: #26a269; --amber: #f5a623;
+  --shadow: 0 6px 24px rgba(31, 45, 90, .07); --radius: 28px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 "Poppins", system-ui, sans-serif; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+input { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: #fff; min-width: 0; }
+input:focus-visible, button:focus-visible { outline: 3px solid var(--blue-soft); outline-offset: 1px; border-color: var(--blue); }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.app { display: grid; grid-template-columns: 92px minmax(0, 1fr) 340px; gap: 20px; padding: 20px; min-height: 100dvh; }
+.panel { background: var(--panel); border-radius: var(--radius); }
+.rail { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 30px 0; }
+.logo { width: 46px; fill: var(--blue); }
+.main { padding: 30px 34px; min-width: 0; }
+.side { padding: 30px 24px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 28px; font-weight: 600; line-height: 1.25; }
+h2 { font-size: 20px; font-weight: 600; }
+h3 { font-size: 15px; font-weight: 600; }
+.meta { color: var(--muted); display: flex; gap: 16px; align-items: center; margin-top: 4px; }
+.hint { color: var(--muted); font-size: 13px; }
+.side h2, .side .hint { text-align: center; }
+.side h2 { font-size: 26px; }
+
+/* The lobby is only the join form; the live meeting adds the roster, controls and the queue. */
+body[data-view="lobby"] .roster, body[data-view="lobby"] .controls, body[data-view="lobby"] .side,
+body[data-view="lobby"] #share, body[data-view="lobby"] #live-chip, body[data-view="lobby"] #me-avatar,
+body[data-view="lobby"] #stage-live, body[data-view="live"] #lobby { display: none; }
+body[data-view="lobby"] .app { grid-template-columns: 92px minmax(0, 1fr); }
+
+@media (max-width: 1180px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  body[data-view="lobby"] .app { grid-template-columns: minmax(0, 1fr); }
+  .rail { flex-direction: row; padding: 14px 24px; }
+  .logo { width: 36px; }
+}
+@media (max-width: 640px) {
+  .app { padding: 10px; gap: 12px; }
+  .main { padding: 22px 16px; }
+  .side { padding: 22px 16px; }
+  h1 { font-size: 22px; }
+  .side h2 { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

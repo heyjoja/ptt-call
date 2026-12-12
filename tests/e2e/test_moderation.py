@@ -62,13 +62,3 @@ def test_reorder_and_remove_people_in_the_queue(trio: Trio) -> None:
     ana.until(lambda v: v["queueItems"] == ["you", "bob"])
     ana.act("remove", "bob")
     assert ana.until(lambda v: v["queueItems"] == ["you"])["queueItems"] == ["you"]
-
-
-def test_limits_are_changed_and_shown_to_everyone(duo: Duo) -> None:
-    ana, bob = duo
-    ana.set_limits(30, 5)
-    shown = bob.until(lambda v: "30 s" in v["limitsInfo"])["limitsInfo"]
-    assert shown == "Turn limit 30 s · claim window 5 s"
-    bob.press()
-    timer = bob.until(lambda v: v["timer"] != "")["timer"]
-    assert 28 <= int(timer.split("s")[0]) <= 30  # the new turn limit applies

@@ -1,6 +1,9 @@
-// Draws a server snapshot: floor state, lists, push-to-talk button, status line.
-import { $, me, state, el } from "./state.js";
-import { renderModeration, memberActions, queueActions } from "./moderation.js";
+// Draws a server snapshot: stage, roster, push-to-talk button, status line.
+import { $, el, me, state, who } from "./state.js";
+import { renderModeration } from "./moderation.js";
+import { renderRoster } from "./roster.js";
+import { renderStage } from "./stage.js";
+import { paintAvatar } from "./ui.js";
 import { syncMic, micReady, micFailed } from "./audio.js";
 
 const MSG = {
@@ -12,28 +15,6 @@ const MSG = {
   forbidden: "Only moderators can do that.",
   ended: "The main moderator ended the meeting.",
 };
-const ROLE = { main: " (main moderator)", moderator: " (moderator)" };
-const who = (u) => (u === me() ? "you" : u);
-
-function mark(m, u) {
-  if (u === m.holder) return " (speaking)";
-  if (u === m.pending) return " (taking the turn)";
-  return m.queue.includes(u) ? " (waiting)" : "";
-}
-
-function item(text, buttons) {
-  const li = el("li", text);
-  li.append(...buttons);
-  return li;
-}
-
-function renderLists(m) {
-  $("queue-list").replaceChildren(...m.queue.map((u, i) => item(who(u), queueActions(m, u, i))));
-  const label = (u) => who(u) + (ROLE[m.roles[u]] || "") + mark(m, u);
-  $("members").replaceChildren(...m.members.map((u) => item(label(u), memberActions(m, u))));
-  $("count").textContent = m.members.length;
-}
-
 function talkLabel(m) {
   const { holder, pending } = state.mine;
   if (holder && state.pressed) {  // I hold the floor and my finger is (or just was) on the button (ADR 0019)
@@ -55,6 +36,17 @@ function renderPtt(m) {
   $("queue").textContent = queued || pending ? "Leave the queue" : "Request the floor";
 }
 
+function renderRules(m) {
+  const { turn, claim } = m.limits;
+  const rules = [
+    "One person speaks at a time.",
+    `Each turn lasts up to ${turn} s.`,
+    `When the floor reaches you from the queue, you have ${claim} s to start.`,
+    "Moderators can reorder the queue or take the floor away.",
+  ];
+  $("rules-list").replaceChildren(...rules.map((text) => el("li", text)));
+}
+
 function renderHolder(m) {
   const waitingFor = m.pending ? `nobody (${who(m.pending)} must take the turn)` : "nobody";
   $("holder").textContent = m.holder ? who(m.holder) : waitingFor;
@@ -68,7 +60,10 @@ export function render(m) {
   state.refresh = () => renderPtt(m);
   state.mine = { holder: m.holder === me(), pending: m.pending === me(), queued: m.queue.includes(me()) };
   renderHolder(m);
-  renderLists(m);
+  renderRules(m);
+  renderStage(m);
+  renderRoster(m);
+  paintAvatar($("me-avatar"), me()).hidden = false;
   renderPtt(m);
   renderModeration(m);
   syncMic(state.mine.holder);

@@ -7,6 +7,7 @@ export const state = {
   refresh: () => {},  // redraws the talk button; render.js sets it
 };
 export const me = () => $("user").value;
+export const who = (u) => (u === me() ? "you" : u);
 
 export function send(type, extra = {}) {
   if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type, ...extra }));

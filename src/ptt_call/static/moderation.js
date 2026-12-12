@@ -25,9 +25,6 @@ export function renderModeration(m) {
   $("mod-panel").hidden = !isMod(m);
   $("end-meeting").hidden = !isMain(m);  // only the main moderator can end it (ADR 0014)
   $("mod-panel").querySelector('[data-action="cut"]').disabled = !m.holder && !m.pending;
-  for (const [id, key] of [["turn-limit", "turn"], ["claim-limit", "claim"]]) {
-    if (document.activeElement !== $(id)) $(id).value = m.limits[key];  // do not clobber typing
-  }
 }
 
 function onAction(event) {
@@ -39,10 +36,4 @@ function onAction(event) {
   button.blur();  // keep Space for push-to-talk
 }
 
-function onLimits(event) {
-  event.preventDefault();
-  send("limits", { turn: Number($("turn-limit").value), claim: Number($("claim-limit").value) });
-}
-
 document.addEventListener("click", onAction);
-$("limits").onsubmit = onLimits;
