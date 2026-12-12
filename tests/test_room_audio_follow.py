@@ -1,6 +1,9 @@
 """RoomAudio follows the speaker through the gate (ADR 0011)."""
 
 import asyncio
+import logging
+
+import pytest
 
 from ptt_call.audio_gate import NullAudio, RoomAudio
 from tests.audio_support import FakeGate
@@ -53,3 +56,31 @@ def test_a_failed_revoke_does_not_block_the_next_grant() -> None:
 
 def test_null_audio_does_nothing() -> None:
     asyncio.run(NullAudio().follow("ana"))
+
+
+def test_a_failing_gate_is_reported_once_not_on_every_retry(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    gate = FakeGate()
+    gate.fail = True
+    audio = RoomAudio(gate, "r1")
+    with caplog.at_level(logging.DEBUG, logger="ptt_call.audio_gate"):
+        follow(audio, "ana", "ana", "ana", "ana")  # the room ticker retries every 0.5 s
+    warnings = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len(warnings) == 1
+
+
+def test_a_new_failure_after_a_success_is_reported_again(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    gate = FakeGate()
+    audio = RoomAudio(gate, "r1")
+    with caplog.at_level(logging.WARNING, logger="ptt_call.audio_gate"):
+        gate.fail = True
+        follow(audio, "ana")
+        gate.fail = False
+        follow(audio, "ana")  # recovered
+        follow(audio, "bob")
+        gate.fail = True
+        follow(audio, None)
+    assert len(caplog.records) == 2

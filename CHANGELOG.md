@@ -17,3 +17,4 @@
 - Audio in the demo page (ADR 0011): the page connects to LiveKit, publishes the microphone only while it holds the floor, plays the speaker and shows "Audio: ..." status; `livekit-client` 2.25.0 vendored in `static/vendor`; 5 audio E2E flows against a real `livekit-server` with Chrome's fake microphone (skipped if it is not installed), 23 E2E in total.
 ### Changed
 ### Fixed
+- Audio: a failing LiveKit permission update is logged once per streak instead of on every 0.5 s retry (66 identical tracebacks in half a minute), and the page says which audio server it cannot reach (`Audio: cannot reach the audio server (localhost:7880) from this computer`) instead of an unexplained failure. ngrok is now started through a file descriptor so the auth token no longer shows in `ps`.

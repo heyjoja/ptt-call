@@ -29,6 +29,7 @@ class RoomAudio:
     def __init__(self, gate: Gate, room: str) -> None:
         self._gate, self._room = gate, room
         self._speaker: str | None = None
+        self._failing: tuple[str, bool] | None = None
 
     async def follow(self, speaker: str | None) -> None:
         if speaker == self._speaker:
@@ -45,12 +46,18 @@ class RoomAudio:
         try:
             await self._gate.set_can_publish(self._room, user, allowed)
         except Exception:
-            log.warning(
+            # The room ticker retries every 0.5 s: report a failing streak once, not every time.
+            repeated = self._failing == (user, allowed)
+            self._failing = (user, allowed)
+            level = logging.DEBUG if repeated else logging.WARNING
+            log.log(
+                level,
                 "audio gate failed: room=%s user=%s allowed=%s",
                 self._room,
                 user,
                 allowed,
-                exc_info=True,
+                exc_info=not repeated,
             )
             return False
+        self._failing = None
         return True

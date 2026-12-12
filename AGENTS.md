@@ -12,7 +12,7 @@ ptt-call — push-to-talk calling. (Fill in stack, commands and layout as they a
 - Audio by hand: set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env`, then run a local server with `livekit-server --bind 127.0.0.1 --node-ip 127.0.0.1 --keys "$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET"` (URL `ws://localhost:7880`; secret of 32+ characters). A phone through ngrok needs LiveKit Cloud credentials instead (ADR 0011).
 - Lint / types: `uv run ruff check . && uv run mypy src tests`
 - Run the demo: `uv run uvicorn ptt_call.server:app --port 7000 --reload`, open http://localhost:7000 in two tabs.
-- Phone access: fill `NGROK_AUTHTOKEN` in `.env` (never commit it), then `set -a; source .env; set +a; ngrok http 7000 --authtoken "$NGROK_AUTHTOKEN"` (the agent does not read the env var by itself). Always use this env var; never `ngrok config add-authtoken` or a token in files. The URL is public and the app has no auth: close the tunnel when done.
+- Phone access: fill `NGROK_AUTHTOKEN` in `.env` (never commit it), then `set -a; source .env; set +a; ngrok http 7000 --config <(printf 'version: "3"\nagent:\n  authtoken: %s\n' "$NGROK_AUTHTOKEN")` (the agent does not read the env var by itself; the config goes through a file descriptor so the token never shows up in `ps`, unlike `--authtoken`). Always use this env var; never `ngrok config add-authtoken` or a token in files. The URL is public and the app has no auth: close the tunnel when done.
 
 ## Read first
 - `consciousness.md` — project consciousness: purpose, principles, and decisions-in-progress. Always write it in English, even if the conversation is in Spanish.

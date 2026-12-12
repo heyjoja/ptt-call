@@ -38,7 +38,13 @@ export async function connectAudio({ url, token }) {
   room.on(RoomEvent.TrackSubscribed, onSubscribed);
   room.on(RoomEvent.TrackUnsubscribed, onUnsubscribed);
   room.on(RoomEvent.Disconnected, () => ($("audio-status").textContent = "Audio: disconnected"));
-  try { await room.connect(url, token); renderAudio(); } catch { $("audio-status").textContent = "Audio: connection failed"; }
+  try {
+    await room.connect(url, token);
+    renderAudio();
+  } catch {
+    // Typical cause: the server hands out ws://localhost:... and "localhost" is this computer, not the host.
+    $("audio-status").textContent = `Audio: cannot reach the audio server (${new URL(url).host}) from this computer`;
+  }
 }
 
 export function disconnectAudio() {
