@@ -6,7 +6,7 @@ from starlette.testclient import TestClient
 
 from ptt_call.livekit_gate import Audio
 from ptt_call.server import create_app
-from tests.audio_support import CFG, NAMES, SECRET, FakeGate
+from tests.audio_support import CFG, CREDENTIALS, NAMES, SECRET, FakeGate
 
 
 def test_a_joiner_receives_listen_only_credentials(audio_client: TestClient) -> None:
@@ -14,7 +14,7 @@ def test_a_joiner_receives_listen_only_credentials(audio_client: TestClient) -> 
     with audio_client.websocket_connect(f"/ws/{code}?user=bob") as bob:
         assert bob.receive_json()["type"] == "joined"
         msg = bob.receive_json()
-    assert (msg["type"], msg["url"]) == ("audio", CFG.url)
+    assert (msg["type"], msg["url"], msg["bitrate"]) == ("audio", CFG.url, 24_000)
     claims = api.TokenVerifier(CFG.key, SECRET).verify(msg["token"])
     assert claims.identity == "bob" and claims.video is not None
     assert claims.video.room == code and claims.video.can_publish is False
@@ -46,7 +46,7 @@ def test_the_app_reads_livekit_credentials_from_the_environment(
     for name in NAMES:
         monkeypatch.delenv(name, raising=False)
     assert create_app().state.hub.audio is None
-    for name, value in zip(NAMES, CFG, strict=True):
+    for name, value in zip(NAMES, CREDENTIALS, strict=True):
         monkeypatch.setenv(name, value)
     assert create_app().state.hub.audio.cfg == CFG
 

@@ -7,25 +7,11 @@ import time
 
 import pytest
 
-from tests.e2e.audio_helpers import force_publish, hear, livekit_rooms
+from tests.e2e.audio_helpers import connected, force_publish, hear, livekit_rooms
 from tests.e2e.helpers import Client
 
-pytestmark = pytest.mark.e2e
+pytestmark = [pytest.mark.e2e, pytest.mark.usefixtures("needs_livekit")]
 Trio = tuple[Client, Client, Client]
-
-
-@pytest.fixture(autouse=True)
-def _needs_livekit(livekit_env: dict[str, str] | None) -> None:
-    if livekit_env is None:
-        pytest.skip("livekit-server is not installed")
-
-
-def connected(*clients: Client) -> None:
-    for client in clients:
-        view = client.until(
-            lambda v: v["audio"].startswith("Audio: connected"), timeout=15
-        )
-        assert view["audio"].startswith("Audio: connected"), view["audio"]
 
 
 def test_everyone_joins_the_audio_room(duo: tuple[Client, Client]) -> None:

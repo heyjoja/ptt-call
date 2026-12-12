@@ -66,6 +66,9 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
   floor event); the page publishes the microphone only while it holds the floor and mutes at once
   on key-up. Verified in real Chrome against a real `livekit-server`, including a listener and a cut
   speaker forcing a publish. Off unless `LIVEKIT_*` is set.
+- **Audio budget (ADR 0015):** mono Opus capped at `PTT_AUDIO_BITRATE` (24 kbps), no RED, DTX on:
+  ~18 kbps of payload per listener, down from ~75; guarded by an E2E bandwidth test. Not measured:
+  real speech, DTX savings, subjective quality, wire overhead (estimated +20 kbps from 20 ms packets).
 - **Remaining:** retry/reconcile when a permission change fails, token refresh for meetings over
   an hour, ask for the microphone permission before the first turn, measure latency on real
   networks, phone access (needs LiveKit Cloud or the same network, see ADR 0011), decide

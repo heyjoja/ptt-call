@@ -38,3 +38,11 @@ def livekit_rooms(env: dict[str, str]) -> list[str]:
     ) as pool:  # Playwright's sync API already owns this thread's loop
         return pool.submit(asyncio.run, fetch()).result()
 
+
+def connected(*clients: Client) -> None:
+    """Wait until every page is connected to LiveKit."""
+    for client in clients:
+        view = client.until(
+            lambda v: v["audio"].startswith("Audio: connected"), timeout=15
+        )
+        assert view["audio"].startswith("Audio: connected"), view["audio"]

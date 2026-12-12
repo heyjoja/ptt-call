@@ -123,7 +123,10 @@ async def _admit(hub: Hub, ws: WebSocket, who: Member) -> Room | None:
 async def _send_audio(hub: Hub, ws: WebSocket, who: Member) -> None:
     if hub.audio:
         token = mint_token(hub.audio.cfg, who.room, who.user)
-        await ws.send_json({"type": "audio", "url": hub.audio.cfg.url, "token": token})
+        cfg = hub.audio.cfg
+        await ws.send_json(
+            {"type": "audio", "url": cfg.url, "token": token, "bitrate": cfg.bitrate}
+        )
 
 
 async def serve(hub: Hub, ws: WebSocket, who: Member) -> None:

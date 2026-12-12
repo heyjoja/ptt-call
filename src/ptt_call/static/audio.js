@@ -30,11 +30,18 @@ function onUnsubscribed(track) {
   renderAudio();
 }
 
-export async function connectAudio({ url, token }) {
+// Voice, not music: mono Opus capped at `bitrate`, no RED (it doubles the data), DTX on so pauses cost
+// almost nothing. Measured: ~75 kbps with the library defaults vs ~18 kbps here (ADR 0015).
+const roomOptions = (bitrate) => ({
+  publishDefaults: { audioPreset: { maxBitrate: bitrate }, red: false, dtx: true, forceStereo: false },
+  audioCaptureDefaults: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+});
+
+export async function connectAudio({ url, token, bitrate = 24000 }) {
   const { Room, RoomEvent } = lk() || {};
   if (!Room) return void ($("audio-status").textContent = "Audio: library missing");
   $("audio-status").textContent = "Audio: connecting…";
-  room = new Room();
+  room = new Room(roomOptions(bitrate));
   room.on(RoomEvent.TrackSubscribed, onSubscribed);
   room.on(RoomEvent.TrackUnsubscribed, onUnsubscribed);
   room.on(RoomEvent.Disconnected, () => ($("audio-status").textContent = "Audio: disconnected"));
@@ -66,8 +73,10 @@ export async function syncMic(want) {
 
 // Test seam: lets the E2E suite measure what we hear and try to publish against the server's lock.
 window.pttAudio = {
-  stats: async () => Promise.all([...players.values()].map(async ({ el, track }) => ({
-    speaker: el.dataset.speaker, bytes: (await track.getReceiverStats())?.bytesReceived ?? 0 }))),
+  stats: async () => Promise.all([...players.values()].map(async ({ el, track }) => {
+    const rtp = (await track.getReceiverStats()) || {};
+    return { speaker: el.dataset.speaker, bytes: rtp.bytesReceived ?? 0 };
+  })),
   forcePublish: async () => {
     try { await room.localParticipant.setMicrophoneEnabled(true); return "published"; }
     catch (error) { return "denied: " + error.message; }

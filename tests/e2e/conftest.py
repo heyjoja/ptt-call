@@ -108,3 +108,9 @@ def guest(browser: Browser) -> Iterator[Client]:
     errors = client.errors
     client.context.close()
     assert errors == [], "JS errors in the browser (guest)"
+
+
+@pytest.fixture
+def needs_livekit(livekit_env: dict[str, str] | None) -> None:
+    if livekit_env is None:
+        pytest.skip("livekit-server is not installed")

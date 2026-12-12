@@ -19,5 +19,6 @@
 - Audio in the demo page (ADR 0011): the page connects to LiveKit, publishes the microphone only while it holds the floor, plays the speaker and shows "Audio: ..." status; `livekit-client` 2.25.0 vendored in `static/vendor`; 5 audio E2E flows against a real `livekit-server` with Chrome's fake microphone (skipped if it is not installed), 23 E2E in total.
 - ADR 0012: LiveKit Cloud for the shared demo (verified across two clients); the local livekit-server remains for development and E2E.
 ### Changed
+- Voice audio budget (ADR 0015): the speaker publishes mono Opus capped at `PTT_AUDIO_BITRATE` (default 24 kbps, validated at startup, sent in the `audio` message) with RED off, DTX on and echo cancellation / noise suppression / gain control; a listener's received audio drops from ~75 to ~18 kbps (measured locally and through LiveKit Cloud); a new E2E flow fails if it goes over 1.3x the cap, and another checks that nothing is received when nobody speaks.
 ### Fixed
 - Audio: a failing LiveKit permission update is logged once per streak instead of on every 0.5 s retry (66 identical tracebacks in half a minute), and the page says which audio server it cannot reach (`Audio: cannot reach the audio server (localhost:7880) from this computer`) instead of an unexplained failure. ngrok is now started through a file descriptor so the auth token no longer shows in `ps`.

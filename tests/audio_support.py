@@ -7,6 +7,7 @@ from ptt_call.audio_config import AudioConfig
 SECRET = "s" * 40  # HS256 wants a long key
 CFG = AudioConfig(url="ws://localhost:7880", key="devkey", secret=SECRET)
 NAMES = ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET")
+CREDENTIALS = (CFG.url, CFG.key, CFG.secret)  # what goes into the environment
 
 
 class FakeGate:
