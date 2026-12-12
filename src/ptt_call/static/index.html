@@ -15,6 +15,9 @@
   .card { border: 1px solid #8884; border-radius: .5rem; padding: .75rem; margin: .5rem 0; }
   ul { margin: .25rem 0; padding-left: 1.25rem; }
   ol { margin: .25rem 0; padding-left: 1.25rem; }
+  li button { margin-left: .35rem; padding: .1rem .4rem; font-size: .8rem; }
+  #limits { margin-top: .5rem; }
+  #limits input { width: 4rem; }
 </style>
 </head>
 <body>
@@ -27,77 +30,19 @@
 </form>
 <button id="ptt" disabled>Hold to talk (or hold Space)</button>
 <button id="queue" disabled>Request the floor</button>
-<div class="card">Speaking: <b id="holder">nobody</b> <span id="timer"></span></div>
+<div class="card">Speaking: <b id="holder">nobody</b> <span id="timer"></span><br><small id="limits-info"></small></div>
+<div class="card" id="mod-panel" hidden>
+  Moderator:
+  <button type="button" data-action="cut" disabled>Take the floor away</button>
+  <form id="limits">
+    Turn <input id="turn-limit" type="number" min="1" step="1" aria-label="Turn limit (seconds)" size="4">
+    Claim <input id="claim-limit" type="number" min="1" step="1" aria-label="Claim window (seconds)" size="4">
+    <button>Apply limits</button>
+  </form>
+</div>
 <div class="card">Queue: <ol id="queue-list"></ol></div>
 <div class="card">Connected (<span id="count">0</span>): <ul id="members"></ul></div>
 <div id="status" role="status"></div>
-<script>
-let ws, deadline = null, mine = { holder: false, pending: false, queued: false };
-const $ = (id) => document.getElementById(id);
-const send = (type) => ws && ws.readyState === 1 && ws.send(JSON.stringify({ type }));
-const me = () => $("user").value;
-let pressed = false;
-const MSG = { lost: "Connection lost: your turn ended.", denied: "Floor is busy: press “Request the floor” to join the queue.", skipped: "Turn skipped.", expired: "Turn over." };
-
-// The creator token (secret) is kept per meeting code so a refresh keeps the main-moderator role.
-const tokens = {
-  get: (code) => { try { return localStorage.getItem("ptt:" + code); } catch { return null; } },
-  set: (code, token) => { try { localStorage.setItem("ptt:" + code, token); } catch { /* private mode */ } },
-};
-$("create").onclick = async () => {
-  const { code, token } = await (await fetch("/meetings", { method: "POST" })).json();
-  tokens.set(code, token);
-  $("room").value = code;
-  $("user").focus();
-};
-const CLOSED = { 4404: "meeting not found", 4403: "invalid creator token", 4409: "name already taken" };
-
-$("join").onsubmit = (e) => {
-  e.preventDefault();
-  const code = $("room").value, q = new URLSearchParams({ user: me() });
-  if (tokens.get(code)) q.set("token", tokens.get(code));
-  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${encodeURIComponent(code)}?${q}`);
-  ws.onopen = () => { $("ptt").disabled = $("queue").disabled = false; $("status").textContent = "connected"; };
-  ws.onclose = (ev) => { $("ptt").disabled = $("queue").disabled = true; $("status").textContent = CLOSED[ev.code] || "disconnected"; };
-  ws.onmessage = (ev) => render(JSON.parse(ev.data));
-};
-
-function render(m) {
-  if (m.type === "error") return;
-  const who = (u) => (u === me() ? "you" : u);
-  mine = { holder: m.holder === me(), pending: m.pending === me(), queued: m.queue.includes(me()) };
-  $("holder").textContent = m.holder ? who(m.holder) : m.pending ? `nobody (${who(m.pending)} must take the turn)` : "nobody";
-  deadline = m.remaining == null ? null : performance.now() / 1000 + m.remaining;
-  $("queue-list").replaceChildren(...m.queue.map((u) => Object.assign(document.createElement("li"), { textContent: who(u) })));
-  const role = (u) => ({ main: " (main moderator)", moderator: " (moderator)" }[m.roles[u]] || "");
-  const mark = (u) => (u === m.holder ? " (speaking)" : u === m.pending ? " (taking the turn)" : m.queue.includes(u) ? " (waiting)" : "");
-  $("members").replaceChildren(...m.members.map((u) => Object.assign(document.createElement("li"), { textContent: who(u) + role(u) + mark(u) })));
-  $("count").textContent = m.members.length;
-  $("ptt").classList.toggle("talking", mine.holder);
-  $("ptt").classList.toggle("turn", mine.pending);
-  const waiting = !mine.holder && !mine.pending && (m.queue.length > 0 || m.pending);
-  $("ptt").textContent = mine.pending ? "Your turn: hold to talk" : waiting ? "Waiting for the queue" : "Hold to talk (or hold Space)";
-  $("queue").textContent = mine.queued || mine.pending ? "Leave the queue" : "Request the floor";
-  const own = m.user === me();
-  $("status").textContent = mine.pending ? "Your turn! Hold Space (or the button) to talk." : (own && MSG[m.type]) || "";
-}
-
-setInterval(() => {
-  const left = deadline == null ? null : Math.max(0, deadline - performance.now() / 1000).toFixed(0);
-  $("timer").textContent = left == null ? "" : mine.pending ? `— ${left}s to take the turn` : `${left}s left`;
-}, 250);
-
-const ptt = $("ptt");
-const down = () => { pressed = true; send("take"); };
-const up = () => { pressed = false; send("release"); };
-ptt.onpointerdown = down;
-ptt.onpointerup = ptt.onpointerleave = up;
-setInterval(() => pressed && send("beat"), 1000);  // server drops the floor if these stop (ADR 0008)
-addEventListener("blur", () => pressed && up());  // keyup never arrives once the window loses focus
-$("queue").onclick = (e) => { send(mine.queued || mine.pending ? "cancel" : "queue"); e.currentTarget.blur(); };
-const isSpace = (e) => e.code === "Space" && e.target.tagName !== "INPUT";
-addEventListener("keydown", (e) => { if (isSpace(e)) { e.preventDefault(); if (!e.repeat) down(); } });
-addEventListener("keyup", (e) => { if (isSpace(e)) { e.preventDefault(); up(); } });
-</script>
+<script type="module" src="/static/app.js"></script>
 </body>
 </html>

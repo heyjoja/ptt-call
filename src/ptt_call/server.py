@@ -10,11 +10,13 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, WebSocket
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from ptt_call.hub import Hub
 from ptt_call.session import Member, member, serve
 
-INDEX = Path(__file__).parent / "static" / "index.html"
+STATIC = Path(__file__).parent / "static"
+INDEX = STATIC / "index.html"
 
 
 async def _ticker(hub: Hub, interval: float = 0.5) -> None:
@@ -38,6 +40,8 @@ def _env_limit(value: float | None, name: str, default: str) -> float:
 
 
 def _add_routes(app: FastAPI, hub: Hub) -> None:
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
     @app.get("/")
     async def index() -> FileResponse:
         return FileResponse(INDEX)

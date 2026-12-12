@@ -40,14 +40,13 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
   a snapshot (`holder`, `pending`, `queue`, `remaining`, `members`, `roles`, `limits`).
 - Limits, global via env: `PTT_TURN_LIMIT` (60 s), `PTT_CLAIM_LIMIT` (7 s), `PTT_BEAT_LIMIT` (3 s).
   The page shows a countdown; the server revokes at expiry.
-- Client (demo page): hold-to-talk key + button, "Request the floor" button, queue list, connected
-  list, status messages. Key events only fire while the tab is focused.
+- Client (demo page, ES modules in `static/`): hold-to-talk key + button, "Request the floor"
+  button, queue and connected lists, status messages, moderator panel and per-person controls. Key events only fire while the tab is focused.
 - Edge cases handled: holder disconnects, lost key-up (heartbeat, ADR 0008, plus window blur),
   simultaneous presses (one winner, `tests/test_race.py`), duplicate names, bad messages.
 - **Remaining in Part 1:** turn/claim limits per room, and moderators (creator = main moderator,
-  appoints others, ADR 0010; slices 1-3 done: Create meeting, creator secret, roles, appoint/revoke, the powers in
-  `moderated_floor.py` and their authorized server messages (`moderation.py`); still to do: UI
-  controls (slice 4)); mic gating on the granted turn
+  appoints others, ADR 0010; all 4 slices done: Create meeting, creator secret, roles, appoint/revoke, the powers in
+  `moderated_floor.py`, their authorized server messages (`moderation.py`) and the page controls); mic gating on the granted turn
   arrives with Part 2.
 
 ## Part 2 — Audio (media layer)

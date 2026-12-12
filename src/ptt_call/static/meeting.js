@@ -1,0 +1,42 @@
+// Creating and joining a meeting, and the WebSocket lifecycle.
+import { $, me, state } from "./state.js";
+import { render } from "./render.js";
+
+const CLOSED = { 4404: "meeting not found", 4403: "invalid creator token", 4409: "name already taken" };
+
+// The creator token (secret) is kept per meeting code so a refresh keeps the main-moderator role.
+const tokens = {
+  get: (code) => { try { return localStorage.getItem("ptt:" + code); } catch { return null; } },
+  set: (code, token) => { try { localStorage.setItem("ptt:" + code, token); } catch { /* private mode */ } },
+};
+
+function setConnected(on, text) {
+  $("ptt").disabled = $("queue").disabled = !on;
+  if (!on) $("mod-panel").hidden = true;
+  $("status").textContent = text;
+}
+
+async function createMeeting() {
+  const { code, token } = await (await fetch("/meetings", { method: "POST" })).json();
+  tokens.set(code, token);
+  $("room").value = code;
+  $("user").focus();
+}
+
+function joinUrl(code) {
+  const query = new URLSearchParams({ user: me() });
+  if (tokens.get(code)) query.set("token", tokens.get(code));
+  const scheme = location.protocol === "https:" ? "wss" : "ws";
+  return `${scheme}://${location.host}/ws/${encodeURIComponent(code)}?${query}`;
+}
+
+function join(event) {
+  event.preventDefault();
+  const ws = (state.ws = new WebSocket(joinUrl($("room").value)));
+  ws.onopen = () => setConnected(true, "connected");
+  ws.onclose = (ev) => setConnected(false, CLOSED[ev.code] || "disconnected");
+  ws.onmessage = (ev) => render(JSON.parse(ev.data));
+}
+
+$("create").onclick = createMeeting;
+$("join").onsubmit = join;

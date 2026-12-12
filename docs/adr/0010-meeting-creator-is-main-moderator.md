@@ -1,6 +1,6 @@
 # 0010 - The meeting creator is the main moderator
 
-**Status:** accepted; slices 1-3 implemented (meetings, roles, appoint/revoke, floor powers, server messages); UI controls not yet
+**Status:** accepted; implemented in 4 slices (meetings and roles, floor powers, server messages, page controls)
 **Date:** 2026-12-11
 **Spec:** plan.md (Part 1)
 **Deciders:** José Martínez
@@ -46,7 +46,7 @@ are and where they come from.
 - **Roles belong to the live connection**: when someone leaves they lose it, so a later namesake
   is a plain participant (names are not identity). Appointments therefore do not survive a refresh.
 - Meetings live in memory with no expiry (marked `shortcut:` in `Hub.create`).
-- Not done yet: UI controls (slice 4).
+- UI controls: see the slice 4 notes below.
 
 ## Implementation notes (slice 2, 2026-12-11): powers in `ModeratedFloor`
 `ModeratedFloor(Floor)` in `moderated_floor.py`; pure logic, no authorization (slice 3 checks
@@ -75,6 +75,20 @@ the caller's role). Semantics chosen:
   claim}`. The environment values remain the defaults for new meetings.
 - Naming: JSON uses `index`; internally `Command.position`, because a NamedTuple field called
   `index` shadows `tuple.index`.
+
+## Implementation notes (slice 4, 2026-12-11): page controls
+- The page's JavaScript moved out of `index.html` into ES modules served from `/static`
+  (`app`, `state`, `meeting`, `render`, `moderation`, `ptt`), each function under 20 lines.
+- Moderators (main and appointed) see a panel with "Take the floor away" and a limits form
+  (turn / claim, prefilled and not overwritten while typing); the current limits are shown to
+  everyone. Queue entries get up / down / remove buttons; connected people get "Give floor"; only
+  the main moderator sees "Make moderator" / "Remove moderator".
+- Hiding buttons is only UX: the server authorizes every message (slice 3).
+- Buttons are blurred after a click so Space keeps meaning push-to-talk.
+- 6 new E2E flows (appoint/revoke, cut, give, reorder/remove, limits, who sees what); verified
+  visually in Chrome at phone width.
+- Known gaps: no confirmation before cutting someone; a moderator's own "Give floor" is allowed
+  (gives it to themselves); no way to hand over the main role.
 
 ## Alternatives Considered
 

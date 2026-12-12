@@ -79,3 +79,18 @@ def duo(
     ana.context.close()
     bob.context.close()
     assert errors == [], "JS errors in the browser"
+
+
+@pytest.fixture
+def trio(
+    duo: tuple[Client, Client], browser: Browser, base_url: str
+) -> Iterator[tuple[Client, Client, Client]]:
+    """ana (main moderator), bob and cy (participants) in the same meeting."""
+    ana, bob = duo
+    cy = Client(browser.new_context(viewport={"width": 900, "height": 700}), "cy")
+    cy.join(base_url, ana.code)
+    ana.until(lambda v: v["count"] == "3")
+    yield ana, bob, cy
+    errors = cy.errors
+    cy.context.close()
+    assert errors == [], "JS errors in the browser (cy)"

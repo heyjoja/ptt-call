@@ -38,3 +38,4 @@ Planning. `plan.md` drafted; ADR 0001 (floor control) is proposed; 0002 (WebRTC/
 - 2026-12-11 — Slice 1 of moderation done (ADR 0010): `POST /meetings`, creator token => main moderator, appoint/revoke, roles in every snapshot, page shows roles. Next: slice 2 (moderator powers in the Floor state machine).
 - 2026-12-11 — Slice 2 done (ADR 0010): `ModeratedFloor` (cut, give, move, remove, set_limits) as pure logic. `give` still requires the 7 s claim; limits apply to future turns. Next: slice 3 (server messages + authorization).
 - 2026-12-11 — Slice 3 done (ADR 0010): moderation messages with role-based authorization, per-meeting limits in snapshots. Remaining: slice 4 (UI controls: appoint/revoke, cut/give, queue management, limits) and E2E for them.
+- 2026-12-11 — Slice 4 done (ADR 0010): moderator controls on the page, JS split into modules, 18 E2E flows. Part 1 (PTT control layer) is complete except hardening (reconnects, load) and real audio (Part 2).

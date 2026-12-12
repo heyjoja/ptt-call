@@ -13,8 +13,11 @@ VIEW_JS = """() => ({
   ptt: document.getElementById('ptt').textContent,
   pttClass: document.getElementById('ptt').className,
   queueBtn: document.querySelector('button#queue')?.textContent,
-  queueItems: [...document.querySelectorAll('ol li')].map(li => li.textContent),
-  members: [...document.querySelectorAll('#members li')].map(li => li.textContent),
+  queueItems: [...document.querySelectorAll('ol li')].map(li => li.firstChild.textContent),
+  members: [...document.querySelectorAll('#members li')].map(li => li.firstChild.textContent),
+  panel: !document.getElementById('mod-panel').hidden,
+  actions: [...document.querySelectorAll('[data-action]')].filter(b => b.offsetParent !== null).map(b => b.dataset.action + ':' + (b.dataset.target || '')),
+  limitsInfo: document.getElementById('limits-info').textContent,
   count: document.getElementById('count').textContent,
 })"""
 BLUR_JS = "window.dispatchEvent(new Event('blur'))"
@@ -28,6 +31,8 @@ class Client:
     def __init__(self, context: BrowserContext, name: str) -> None:
         self.context, self.name = context, name
         self.page = context.new_page()
+        self.page.set_default_timeout(8000)  # fail fast instead of Playwright's 30 s
+        self.code = ""
         self.errors: list[str] = []
         self.page.on("pageerror", lambda e: self.errors.append(f"{name}: {e}"))
         self.page.on("console", self._log_error)
@@ -47,6 +52,7 @@ class Client:
             self.page.fill("#room", room)
         self.page.fill("#user", self.name)
         self.page.click("#join button")
+        self.code = room
         return room
 
     def view(self) -> View:
@@ -66,3 +72,15 @@ class Client:
 
     def request(self) -> None:
         self.page.click("button#queue")
+
+    def act(self, action: str, target: str = "", index: str = "") -> None:
+        """Click a moderation button (see data-action / data-target / data-index in the page)."""
+        selector = f'[data-action="{action}"]'
+        selector += f'[data-target="{target}"]' if target else ""
+        selector += f'[data-index="{index}"]' if index else ""
+        self.page.click(selector)
+
+    def set_limits(self, turn: int, claim: int) -> None:
+        self.page.fill("#turn-limit", str(turn))
+        self.page.fill("#claim-limit", str(claim))
+        self.page.click("#limits button")

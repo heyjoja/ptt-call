@@ -2,6 +2,8 @@ from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 
+from starlette.testclient import TestClient
+
 PAGE = Path(__file__).parent.parent / "src" / "ptt_call" / "static" / "index.html"
 
 
@@ -32,3 +34,15 @@ def test_element_ids_are_unique() -> None:
 
 def test_page_declares_an_icon_to_avoid_a_favicon_404() -> None:
     assert "icon" in parse().rels
+
+
+def test_page_loads_its_script_as_a_module() -> None:
+    assert '<script type="module" src="/static/app.js">' in PAGE.read_text()
+
+
+def test_every_static_script_is_served(client: TestClient) -> None:
+    scripts = sorted(p.name for p in PAGE.parent.glob("*.js"))
+    assert "app.js" in scripts
+    for name in scripts:
+        res = client.get(f"/static/{name}")
+        assert res.status_code == 200 and "javascript" in res.headers["content-type"]
