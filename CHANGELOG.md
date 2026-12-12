@@ -13,5 +13,6 @@
 - Moderator powers as pure logic (ADR 0010, slice 2): `ModeratedFloor` with `cut`, `give`, `move`, `remove` and `set_limits`; 16 tests.
 - Moderator powers over the socket (ADR 0010, slice 3): `cut`, `give`, `move`, `remove` and `limits` messages, authorized for the main moderator and appointed moderators (others get `forbidden`); per-meeting limits in every snapshot; new `moderation.py`.
 - Moderator controls on the demo page (ADR 0010, slice 4): panel with cut and per-meeting limits, queue reorder/remove, give floor, appoint/revoke moderators; limits shown to everyone; page JavaScript split into ES modules served from `/static`; 6 new E2E flows (18 in total).
+- Audio gate (ADR 0011): listen-only LiveKit tokens sent on join, and the server grants publish permission to the floor holder only (revoking the previous one first, before announcing the floor event); optional, enabled by `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`.
 ### Changed
 ### Fixed

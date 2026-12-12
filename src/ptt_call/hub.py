@@ -2,6 +2,8 @@
 
 import secrets
 
+from ptt_call.audio_gate import RoomAudio
+from ptt_call.livekit_gate import Audio
 from ptt_call.room import Room
 
 
@@ -14,12 +16,17 @@ class Hub:
         self.beat_limit = beat_limit
         self.rooms: dict[str, Room] = {}
         self._tokens: dict[str, str] = {}
+        self.audio: Audio | None = None  # set by the app when LiveKit is configured
 
     def create(self) -> tuple[str, str]:
         """New meeting -> (code to share, secret creator token)."""
         code, token = secrets.token_urlsafe(6), secrets.token_urlsafe(16)
         # shortcut: meetings live in memory forever; add expiry/cleanup in hardening
-        self.rooms[code] = Room(self.turn_limit, self.claim_limit, self.beat_limit)
+        room = self.rooms[code] = Room(
+            self.turn_limit, self.claim_limit, self.beat_limit
+        )
+        if self.audio:
+            room.audio = RoomAudio(self.audio.gate, code)
         self._tokens[code] = token
         return code, token
 

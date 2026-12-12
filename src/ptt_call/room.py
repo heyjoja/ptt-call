@@ -1,5 +1,6 @@
 """One call room: a Floor plus the connected members. Transport-agnostic."""
 
+from ptt_call.audio_gate import Follower, NullAudio
 from ptt_call.floor import Event
 from ptt_call.members import Members, Msg, Send
 from ptt_call.moderated_floor import ModeratedFloor
@@ -17,6 +18,7 @@ class Room:
         self.members = Members()
         self.roles = Roles()
         self.mod = Moderation(self)
+        self.audio: Follower = NullAudio()
         self._actions = {
             "take": self.floor.take,
             "release": self.floor.release,
@@ -65,6 +67,9 @@ class Room:
         }
 
     async def broadcast(self, events: list[Event], now: float) -> None:
+        await self.audio.follow(
+            self.floor.holder
+        )  # permission first, then tell the clients
         for name, user in events:
             msg = {"type": name, "user": user, **self._snapshot(now)}
             targets = [user] if name in PRIVATE else list(self.members)

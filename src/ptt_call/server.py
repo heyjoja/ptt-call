@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from ptt_call.hub import Hub
+from ptt_call.livekit_gate import Audio
 from ptt_call.session import Member, member, serve
 
 STATIC = Path(__file__).parent / "static"
@@ -31,6 +32,8 @@ def _lifespan(hub: Hub) -> Callable[[FastAPI], AbstractAsyncContextManager[None]
         task = asyncio.create_task(_ticker(hub))
         yield
         task.cancel()
+        if hub.audio:
+            await hub.audio.gate.close()
 
     return lifespan
 
@@ -66,7 +69,9 @@ def create_app(
         _env_limit(claim_limit, "PTT_CLAIM_LIMIT", "7"),
         _env_limit(beat_limit, "PTT_BEAT_LIMIT", "3"),
     )
+    hub.audio = Audio.from_env()
     app = FastAPI(lifespan=_lifespan(hub))
+    app.state.hub = hub  # exposed for tests and diagnostics
     _add_routes(app, hub)
     return app
 

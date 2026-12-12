@@ -8,6 +8,7 @@ from fastapi import Path as PathParam
 from fastapi import Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, model_validator
 
+from ptt_call.audio_config import mint_token
 from ptt_call.hub import Hub
 from ptt_call.moderation import Command
 from ptt_call.room import Room
@@ -88,20 +89,34 @@ def _refusal(hub: Hub, who: Member) -> int | None:
     return None
 
 
-async def serve(hub: Hub, ws: WebSocket, who: Member) -> None:
+async def _admit(hub: Hub, ws: WebSocket, who: Member) -> Room | None:
     await ws.accept()
     if (code := _refusal(hub, who)) is not None:
         await ws.close(code=code)
-        return
+        return None
     room = hub.rooms[who.room]
     try:
         await room.join(who.user, ws.send_json, time.monotonic())
     except ValueError:
         await ws.close(code=NAME_TAKEN)
-        return
+        return None
     if who.token:  # verified by _refusal: this is the creator
         await room.claim_main(who.user, time.monotonic())
+    return room
+
+
+async def _send_audio(hub: Hub, ws: WebSocket, who: Member) -> None:
+    if hub.audio:
+        token = mint_token(hub.audio.cfg, who.room, who.user)
+        await ws.send_json({"type": "audio", "url": hub.audio.cfg.url, "token": token})
+
+
+async def serve(hub: Hub, ws: WebSocket, who: Member) -> None:
+    room = await _admit(hub, ws, who)
+    if room is None:
+        return
     try:
+        await _send_audio(hub, ws, who)
         await _pump(ws, room, who.user)
     except WebSocketDisconnect:
         pass

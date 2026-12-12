@@ -29,4 +29,5 @@ only the floor-control service on top. Self-hosted vs. LiveKit Cloud is still op
 
 ## Links
 - Supersedes: N/A
+- Refined by: 0011 (publish permission as the lock)
 - Related: 0001

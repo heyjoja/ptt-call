@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.167.0",
+    "livekit-api>=2.0.1",
     "uvicorn[standard]>=0.56.0",
 ]
 
