@@ -1,6 +1,7 @@
 // Draws a server snapshot: floor state, lists, push-to-talk button, status line.
 import { $, me, state, el } from "./state.js";
 import { renderModeration, memberActions, queueActions } from "./moderation.js";
+import { syncMic } from "./audio.js";
 
 const MSG = {
   lost: "Connection lost: your turn ended.",
@@ -55,6 +56,7 @@ export function render(m) {
   renderLists(m);
   renderPtt(m);
   renderModeration(m);
+  syncMic(state.mine.holder);
   const own = m.user === me();
   $("status").textContent = state.mine.pending ? "Your turn! Hold Space (or the button) to talk." : (own && MSG[m.type]) || "";
 }

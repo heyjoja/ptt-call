@@ -30,7 +30,7 @@
 </form>
 <button id="ptt" disabled>Hold to talk (or hold Space)</button>
 <button id="queue" disabled>Request the floor</button>
-<div class="card">Speaking: <b id="holder">nobody</b> <span id="timer"></span><br><small id="limits-info"></small></div>
+<div class="card">Speaking: <b id="holder">nobody</b> <span id="timer"></span><br><small id="limits-info"></small><br><small id="audio-status">Audio: not configured</small></div>
 <div class="card" id="mod-panel" hidden>
   Moderator:
   <button type="button" data-action="cut" disabled>Take the floor away</button>
@@ -43,6 +43,7 @@
 <div class="card">Queue: <ol id="queue-list"></ol></div>
 <div class="card">Connected (<span id="count">0</span>): <ul id="members"></ul></div>
 <div id="status" role="status"></div>
+<script src="/static/vendor/livekit-client.umd.js"></script>
 <script type="module" src="/static/app.js"></script>
 </body>
 </html>

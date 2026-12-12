@@ -18,6 +18,7 @@ VIEW_JS = """() => ({
   panel: !document.getElementById('mod-panel').hidden,
   actions: [...document.querySelectorAll('[data-action]')].filter(b => b.offsetParent !== null).map(b => b.dataset.action + ':' + (b.dataset.target || '')),
   limitsInfo: document.getElementById('limits-info').textContent,
+  audio: document.getElementById('audio-status').textContent,
   count: document.getElementById('count').textContent,
 })"""
 BLUR_JS = "window.dispatchEvent(new Event('blur'))"

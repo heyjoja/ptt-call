@@ -1,6 +1,7 @@
 // Creating and joining a meeting, and the WebSocket lifecycle.
 import { $, me, state } from "./state.js";
 import { render } from "./render.js";
+import { connectAudio, disconnectAudio } from "./audio.js";
 
 const CLOSED = { 4404: "meeting not found", 4403: "invalid creator token", 4409: "name already taken" };
 
@@ -30,12 +31,14 @@ function joinUrl(code) {
   return `${scheme}://${location.host}/ws/${encodeURIComponent(code)}?${query}`;
 }
 
+const route = (m) => (m.type === "audio" ? connectAudio(m) : render(m));
+
 function join(event) {
   event.preventDefault();
   const ws = (state.ws = new WebSocket(joinUrl($("room").value)));
   ws.onopen = () => setConnected(true, "connected");
-  ws.onclose = (ev) => setConnected(false, CLOSED[ev.code] || "disconnected");
-  ws.onmessage = (ev) => render(JSON.parse(ev.data));
+  ws.onclose = (ev) => { disconnectAudio(); setConnected(false, CLOSED[ev.code] || "disconnected"); };
+  ws.onmessage = (ev) => route(JSON.parse(ev.data));
 }
 
 $("create").onclick = createMeeting;

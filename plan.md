@@ -49,7 +49,7 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
   `moderated_floor.py`, their authorized server messages (`moderation.py`) and the page controls); mic gating on the granted turn
   arrives with Part 2.
 
-## Part 2 — Audio (media layer)
+## Part 2 — Audio (media layer)  [spike DONE, ADR 0011]
 - Transport: WebRTC (low latency, NAT traversal, built-in echo cancellation/noise suppression).
 - Codec: Opus, mono voice profile, ~24-32 kbps.
 - Topology: SFU, not P2P mesh. The SFU is also the natural enforcement point: it drops audio
@@ -57,12 +57,21 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
 - Use an existing SFU (LiveKit) and add only the floor-control service on top (Python),
   instead of writing media routing ourselves. See ADR 0002.
 - Radio feel (optional, later): short "roger" tone on grant/release.
+- **Done (milestone 3):** listen-only LiveKit tokens sent on join; the server grants publish
+  permission to the floor holder only (revoking the previous one first, before announcing the
+  floor event); the page publishes the microphone only while it holds the floor and mutes at once
+  on key-up. Verified in real Chrome against a real `livekit-server`, including a listener and a cut
+  speaker forcing a publish. Off unless `LIVEKIT_*` is set.
+- **Remaining:** retry/reconcile when a permission change fails, token refresh for meetings over
+  an hour, ask for the microphone permission before the first turn, measure latency on real
+  networks, phone access (needs LiveKit Cloud or the same network, see ADR 0011), decide
+  self-hosted vs. Cloud.
 
 ## Milestones (each starts with failing tests, per TDD)
 1. **Floor state machine (DONE 2026-12-11, `src/ptt_call/floor.py`)** — pure logic, no network. Tests: grant, deny, release, expiry,
    disconnect, race.
 2. **Signaling server (DONE 2026-12-11, `server.py`, `room.py`, `hub.py`, ADR 0005; demo page at `/`, no audio)** — WebSocket events wrapping the state machine.
-3. **Audio spike** — two clients, one room, audio flows only for the floor holder.
+3. **Audio spike (DONE 2026-12-11, ADR 0011)** — two clients, one room, audio flows only for the floor holder.
 4. **Client UI** — PTT button/hotkey, speaker indicator, countdown, queue. (Basic version exists in the demo page, ADR 0009 E2E; real UI to design.)
 5. **Hardening** — reconnects, (heartbeat DONE 2026-12-11, ADR 0008), load test on one room with ~50 listeners.
 

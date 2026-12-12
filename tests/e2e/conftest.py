@@ -1,11 +1,8 @@
 """Real-browser fixtures: own server on a free port, Chrome, two joined clients."""
 
 import os
-import socket
 import subprocess
 import sys
-import time
-import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -13,36 +10,38 @@ import pytest
 from playwright.sync_api import Browser, Error, Playwright, sync_playwright
 
 from tests.e2e.helpers import Client
+from tests.e2e.livekit_server import livekit
+from tests.e2e.net import free_port, wait_ready
 
 ROOT = Path(__file__).resolve().parents[2]
+FAKE_MEDIA = [  # a beep instead of a real microphone, no permission prompt
+    "--use-fake-device-for-media-stream",
+    "--use-fake-ui-for-media-stream",
+    "--autoplay-policy=no-user-gesture-required",
+]
 LIMITS = {"PTT_TURN_LIMIT": "60", "PTT_CLAIM_LIMIT": "2", "PTT_BEAT_LIMIT": "3"}
 
 
-def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
-
-
-def _wait_ready(url: str) -> None:
-    for _ in range(100):
-        try:
-            urllib.request.urlopen(url, timeout=1).close()
-            return
-        except OSError:
-            time.sleep(0.1)
-    raise RuntimeError("server did not start")
+@pytest.fixture(scope="session")
+def livekit_env() -> Iterator[dict[str, str] | None]:
+    with livekit() as env:
+        yield env
 
 
 @pytest.fixture(scope="session")
-def base_url() -> Iterator[str]:
-    port = _free_port()
-    env = {**os.environ, **LIMITS, "PYTHONPATH": str(ROOT / "src")}
+def base_url(livekit_env: dict[str, str] | None) -> Iterator[str]:
+    port = free_port()
+    env = {
+        **os.environ,
+        **LIMITS,
+        **(livekit_env or {}),
+        "PYTHONPATH": str(ROOT / "src"),
+    }
     cmd = [sys.executable, "-m", "uvicorn", "ptt_call.server:app", "--port", str(port)]
     proc = subprocess.Popen([*cmd, "--log-level", "warning"], cwd=ROOT, env=env)
     url = f"http://127.0.0.1:{port}"
     try:
-        _wait_ready(url)
+        wait_ready(url)
         yield url
     finally:
         proc.terminate()
@@ -58,7 +57,7 @@ def pw() -> Iterator[Playwright]:
 @pytest.fixture(scope="session")
 def browser(pw: Playwright) -> Iterator[Browser]:
     try:
-        chrome = pw.chromium.launch(channel="chrome")
+        chrome = pw.chromium.launch(channel="chrome", args=FAKE_MEDIA)
     except Error as err:  # Chrome not installed
         pytest.skip(f"Google Chrome not available: {err}")
     yield chrome

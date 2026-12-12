@@ -41,8 +41,16 @@ def test_page_loads_its_script_as_a_module() -> None:
 
 
 def test_every_static_script_is_served(client: TestClient) -> None:
-    scripts = sorted(p.name for p in PAGE.parent.glob("*.js"))
-    assert "app.js" in scripts
+    scripts = sorted(
+        p.relative_to(PAGE.parent).as_posix() for p in PAGE.parent.rglob("*.js")
+    )
+    assert "app.js" in scripts and "vendor/livekit-client.umd.js" in scripts
     for name in scripts:
         res = client.get(f"/static/{name}")
         assert res.status_code == 200 and "javascript" in res.headers["content-type"]
+
+
+def test_page_loads_the_vendored_livekit_client_before_the_app() -> None:
+    html = PAGE.read_text()
+    lib, app = "/static/vendor/livekit-client.umd.js", "/static/app.js"
+    assert lib in html and html.index(lib) < html.index(app)

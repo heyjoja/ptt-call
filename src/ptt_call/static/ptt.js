@@ -1,8 +1,9 @@
 // Push-to-talk: Space key and on-screen button, heartbeat while pressed, queue button.
 import { $, state, send } from "./state.js";
+import { syncMic } from "./audio.js";
 
 const down = () => { state.pressed = true; send("take"); };
-const up = () => { state.pressed = false; send("release"); };
+const up = () => { state.pressed = false; send("release"); syncMic(false); };  // mute at once, do not wait for the server
 const isSpace = (e) => e.code === "Space" && e.target.tagName !== "INPUT";
 
 $("ptt").onpointerdown = down;
