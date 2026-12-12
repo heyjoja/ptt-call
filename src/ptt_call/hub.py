@@ -53,7 +53,9 @@ class Hub:
 
     def is_creator(self, code: str, token: str) -> bool:
         known = self._tokens.get(code)
-        return known is not None and secrets.compare_digest(known, token)
+        return known is not None and secrets.compare_digest(
+            known.encode(), token.encode()
+        )
 
     async def tick(self, now: float) -> None:
         """Advance every room at once: a slow or failing room cannot hold up the others (ADR 0016)."""

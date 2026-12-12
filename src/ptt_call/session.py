@@ -13,7 +13,7 @@ from ptt_call.admission import Admitted, admit
 from ptt_call.audio_config import mint_token
 from ptt_call.hub import Hub
 from ptt_call.moderation import Command
-from ptt_call.protocol import NAME, Member
+from ptt_call.protocol import Member, clean_name
 from ptt_call.room import Room
 
 NEEDS = {  # fields each message type must carry
@@ -27,17 +27,20 @@ MODERATION = {"cut", "give", "move", "remove", "limits"}
 
 
 class JoinParams(BaseModel):
-    user: str = Field(pattern=NAME)
-    token: str | None = Field(default=None, pattern=NAME)  # creator token
-    resume: str | None = Field(default=None, pattern=NAME)  # session token (ADR 0017)
+    # Checked in `admission`, so a bad value gets a close code with a reason instead of a bare 403.
+    user: str = Field(default="", max_length=100)
+    token: str | None = Field(default=None, max_length=100)  # creator token
+    resume: str | None = Field(default=None, max_length=100)  # session token (ADR 0017)
     session: bool = False  # ask for a resume token
 
 
 def member(
-    room: Annotated[str, PathParam(pattern=NAME)],
+    room: Annotated[str, PathParam(max_length=100)],
     params: Annotated[JoinParams, Query()],
 ) -> Member:
-    return Member(room, params.user, params.token, params.resume, params.session)
+    return Member(
+        room, clean_name(params.user), params.token, params.resume, params.session
+    )
 
 
 class ClientMsg(BaseModel):
@@ -45,7 +48,9 @@ class ClientMsg(BaseModel):
         "take", "release", "queue", "cancel", "beat",
         "appoint", "revoke", "cut", "give", "move", "remove", "limits", "end",
     ]  # fmt: skip
-    target: str | None = Field(default=None, pattern=NAME)
+    target: str | None = Field(
+        default=None, max_length=100
+    )  # looked up among the members, never trusted
     index: int | None = None
     turn: float | None = Field(default=None, gt=0)
     claim: float | None = Field(default=None, gt=0)

@@ -9,11 +9,13 @@ from ptt_call.hub import Hub
 from ptt_call.members import Send
 from ptt_call.protocol import (
     FORBIDDEN,
+    INVALID_NAME,
     NAME_TAKEN,
     NOT_FOUND,
     REPLACED,
     STALE_SESSION,
     Member,
+    valid_name,
 )
 from ptt_call.room import Room
 from ptt_call.transport import sender
@@ -29,6 +31,8 @@ class Admitted(NamedTuple):
 
 
 def refusal(hub: Hub, who: Member) -> int | None:
+    if not valid_name(who.user):
+        return INVALID_NAME  # first, and with its own code, so the page can say what is wrong
     room = hub.get(who.room)
     if room is None:
         return NOT_FOUND

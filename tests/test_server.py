@@ -52,15 +52,6 @@ def test_duplicate_user_is_closed(client: TestClient, room: str) -> None:
             assert err.value.code == 4409
 
 
-@pytest.mark.parametrize("query", ["?user=", "?user=a b", ""])
-def test_bad_user_is_rejected(client: TestClient, room: str, query: str) -> None:
-    with (
-        pytest.raises(WebSocketDisconnect),
-        client.websocket_connect(f"/ws/{room}{query}"),
-    ):
-        pass
-
-
 def test_index_page_is_served(client: TestClient) -> None:
     res = client.get("/")
     assert res.status_code == 200

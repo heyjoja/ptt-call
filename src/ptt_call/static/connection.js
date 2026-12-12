@@ -5,8 +5,9 @@ import { connectAudio, disconnectAudio } from "./audio.js";
 import { creatorToken, loadSession, saveSession, clearSession, showInUrl } from "./session.js";
 
 // Close codes where trying again makes no sense.
-const FATAL = new Set([1008, 4403, 4404, 4409, 4410, 4411]);
+const FATAL = new Set([1008, 4400, 4403, 4404, 4409, 4410, 4411]);
 const CLOSED = {
+  4400: "invalid name: use letters, numbers, spaces and . _ ' - (up to 32 characters)",
   4404: "meeting not found",
   4403: "invalid creator token",
   4409: "name already taken",
@@ -46,20 +47,23 @@ function scheduleRetry(code, user) {
   retry.timer = setTimeout(() => connect(code, user), Math.min(1000 * 2 ** retry.count++, 5000));
 }
 
-function onClose(ev, code, user) {
+function onClose(ev, code, user, opened) {
   disconnectAudio();
   state.pressed = false;
   if (ev.code === 4412) clearSession(code);  // expired or unknown: ask the person to join again
   if (ev.code === 4412 || FATAL.has(ev.code) || !loadSession(code)) {
-    return setConnected(false, CLOSED[ev.code] || "disconnected");
+    const never = "could not reach the meeting: check your connection";  // the handshake itself failed
+    return setConnected(false, CLOSED[ev.code] || (opened ? "disconnected" : never));
   }
   scheduleRetry(code, user);
 }
 
-export function connect(code, user) {
+export function connect(rawCode, rawUser) {
   clearTimeout(retry.timer);
+  const code = ($("room").value = rawCode.trim()), user = ($("user").value = rawUser.trim().normalize("NFC"));
   const ws = (state.ws = new WebSocket(wsUrl(code, user)));
-  ws.onopen = () => { retry.count = 0; retry.giveUpAt = 0; showInUrl(code); setConnected(true, "connected"); };
+  let opened = false;
+  ws.onopen = () => { opened = true; retry.count = 0; retry.giveUpAt = 0; showInUrl(code); setConnected(true, "connected"); };
   ws.onmessage = (ev) => state.ws === ws && route(JSON.parse(ev.data), code, user);
-  ws.onclose = (ev) => state.ws === ws && onClose(ev, code, user);  // an older socket's close is not news
+  ws.onclose = (ev) => state.ws === ws && onClose(ev, code, user, opened);  // an older socket's close is not news
 }

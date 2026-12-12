@@ -1,9 +1,9 @@
 # Plan — ptt-call
 
 **Status:** the demo works end to end (floor control, moderation, audio through LiveKit, shareable link,
-meetings that close themselves). Next: hardening and production readiness. ADRs 0001-0015 and 0017 accepted, 0016 proposed.
+meetings that close themselves). Next: hardening and production readiness. ADRs 0001-0015, 0017 and 0018 accepted, 0016 proposed.
 **Date:** 2026-12-12
-**Verification today:** 215 unit tests (100% line coverage), 40 real-browser E2E flows (Chrome + a real LiveKit server).
+**Verification today:** 248 unit tests (100% line coverage), 43 real-browser E2E flows (Chrome + a real LiveKit server).
 
 ## Problem
 In organizational calls and meetings, two things waste time:
@@ -54,7 +54,9 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
   link, audio status line.
 - **Reconnection (ADR 0017):** a refresh or a dropped connection keeps role and queue place for the grace
   period (`PTT_GRACE_LIMIT`, 15 s); the page reconnects by itself and rejoins on reload.
-- **Known gaps:** identity is a self-declared name (the resume token is a bearer secret in the query string);
+- **Names (ADR 0018):** real names with spaces and accents in any script (1-32 characters); every refusal is a
+  WebSocket close with a code and a reason (4400 invalid name, 4404, 4403, 4412, 4409, 4410, 4411).
+- **Known gaps:** identity is a self-declared name, so lookalike characters can imitate someone (the resume token is a bearer secret in the query string);
   closing a tab leaves the person listed until the grace period ends; the main role cannot be handed over; no per-meeting limits at creation.
 
 ## Part 2 — Audio (media layer)  [DONE for the demo]
