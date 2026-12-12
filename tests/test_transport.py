@@ -7,7 +7,8 @@ from typing import Any
 import pytest
 
 from ptt_call import transport
-from ptt_call.transport import SLOW_CLIENT, sender
+from ptt_call.protocol import SLOW_CLIENT
+from ptt_call.transport import sender
 
 
 class FakeWS:
@@ -61,3 +62,13 @@ def test_the_connection_is_closed_after_the_ended_announcement() -> None:
     ws = FakeWS()
     asyncio.run(sender(ws)({"type": "ended"}))  # type: ignore[arg-type]
     assert ws.sent == [{"type": "ended"}] and ws.closed == [4410]
+
+
+def test_a_connection_can_be_closed_with_a_code_and_a_stuck_close_is_bounded() -> None:
+    ws = FakeWS()
+    asyncio.run(sender(ws).close(4411))  # type: ignore[arg-type]
+    assert ws.closed == [4411]
+    stuck = FakeWS(hang_close=True)
+    started = time.monotonic()
+    asyncio.run(sender(stuck).close(4411))  # type: ignore[arg-type]
+    assert time.monotonic() - started < 1.0

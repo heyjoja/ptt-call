@@ -44,7 +44,7 @@ are and where they come from.
   not already a moderator). Server events `role` (broadcast) and `forbidden` (only to the actor).
   Every snapshot carries `roles` (`{name: "main" | "moderator"}`, participants omitted).
 - **Roles belong to the live connection**: when someone leaves they lose it, so a later namesake
-  is a plain participant (names are not identity). Appointments therefore do not survive a refresh.
+  is a plain participant (names are not identity). Appointments therefore did not survive a refresh; they now do within the grace period (ADR 0017).
 - Meetings live in memory; closing them is covered by ADR 0014 (idle monitor and End meeting).
 - UI controls: see the slice 4 notes below.
 

@@ -6,7 +6,7 @@ import pytest
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from ptt_call.session import NAME
+from ptt_call.protocol import NAME
 
 Meeting = tuple[str, str]
 

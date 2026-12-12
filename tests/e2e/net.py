@@ -12,7 +12,7 @@ def free_port() -> int:
 
 
 def wait_ready(url: str) -> None:
-    for _ in range(100):
+    for _ in range(300):  # up to 30 s: a loaded machine can be slow to start
         try:
             urllib.request.urlopen(url, timeout=1).close()
             return

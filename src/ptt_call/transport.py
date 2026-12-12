@@ -5,33 +5,35 @@ from contextlib import suppress
 
 from fastapi import WebSocket
 
-from ptt_call.members import Msg, Send
+from ptt_call.members import Msg
+from ptt_call.protocol import ENDED, SLOW_CLIENT
 
 SEND_TIMEOUT = 2.0  # a client that cannot take a message in this long is too slow
-SLOW_CLIENT, ENDED = 4408, 4410  # WebSocket close codes
 
 
-def sender(ws: WebSocket) -> Send:
-    """Deliver messages to this socket. Close it after `ended`, or when it stops keeping up."""
-    dropped = False
+class Connection:
+    """One client's socket. Callable like a `Send`; closed after `ended` or when it stops keeping up."""
 
-    async def send(msg: Msg) -> None:
-        nonlocal dropped
-        if dropped:
+    def __init__(self, ws: WebSocket) -> None:
+        self._ws, self._dropped = ws, False
+
+    async def __call__(self, msg: Msg) -> None:
+        if self._dropped:
             return
         try:
             async with asyncio.timeout(SEND_TIMEOUT):
-                await ws.send_json(msg)
+                await self._ws.send_json(msg)
                 if msg["type"] == "ended":
-                    await ws.close(code=ENDED)
+                    await self._ws.close(code=ENDED)
         except TimeoutError:
-            dropped = True
-            await _close(ws, SLOW_CLIENT)
+            self._dropped = True
+            await self.close(SLOW_CLIENT)
 
-    return send
+    async def close(self, code: int) -> None:
+        with suppress(Exception):
+            async with asyncio.timeout(SEND_TIMEOUT):
+                await self._ws.close(code=code)
 
 
-async def _close(ws: WebSocket, code: int) -> None:
-    with suppress(Exception):
-        async with asyncio.timeout(SEND_TIMEOUT):
-            await ws.close(code=code)
+def sender(ws: WebSocket) -> Connection:
+    return Connection(ws)

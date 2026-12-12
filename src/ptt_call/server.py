@@ -13,7 +13,8 @@ from fastapi import Depends, FastAPI, WebSocket
 from ptt_call.hub import Hub
 from ptt_call.livekit_gate import Audio
 from ptt_call.pages import add_pages
-from ptt_call.session import Member, member, serve
+from ptt_call.protocol import Member
+from ptt_call.session import member, serve
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +67,7 @@ def create_app(
     )
     hub.audio = Audio.from_env()
     hub.empty_limit = _env_limit(None, "PTT_EMPTY_LIMIT", "120")
+    hub.grace = _env_limit(None, "PTT_GRACE_LIMIT", "15")
     app = FastAPI(lifespan=_lifespan(hub))
     app.state.hub = hub  # exposed for tests and diagnostics
     add_pages(app)

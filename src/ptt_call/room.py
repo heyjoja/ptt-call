@@ -7,6 +7,7 @@ from ptt_call.members import Members, Msg, Send
 from ptt_call.moderated_floor import ModeratedFloor
 from ptt_call.moderation import Moderation
 from ptt_call.roles import Roles
+from ptt_call.sessions import Sessions
 
 PRIVATE = {"denied", "forbidden"}  # delivered only to the user they are about
 
@@ -19,11 +20,12 @@ class Room:
         self.members = Members()
         self.roles = Roles()
         self.mod = Moderation(self)
+        self.sessions = Sessions(self)
+        self.grace = 15.0  # seconds a dropped connection keeps its place (ADR 0017)
         self.audio: Follower = NullAudio()
         self.ended = False  # the main moderator ended the meeting (ADR 0014)
-        self.idle_since: float | None = (
-            None  # when the last person left; None while someone is in
-        )
+        # when the last person left; None while someone is in
+        self.idle_since: float | None = None
         self._actions = {
             "take": self.floor.take,
             "release": self.floor.release,
@@ -42,6 +44,7 @@ class Room:
     async def leave(self, user: str, now: float) -> None:
         self.members.pop(user, None)
         self.roles.drop(user)
+        self.sessions.forget(user)
         if not self.members:
             self.idle_since = now
         await self.broadcast([("left", user), *self.floor.leave(user, now)], now)
@@ -61,6 +64,7 @@ class Room:
         await self.broadcast(self._actions[action](user, now), now)
 
     async def tick(self, now: float) -> None:
+        await self.sessions.expire(now)
         await self.broadcast(self.floor.tick(now), now)
 
     def _snapshot(self, now: float) -> Msg:

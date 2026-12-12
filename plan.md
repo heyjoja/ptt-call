@@ -1,9 +1,9 @@
 # Plan — ptt-call
 
 **Status:** the demo works end to end (floor control, moderation, audio through LiveKit, shareable link,
-meetings that close themselves). Next: hardening and production readiness. ADRs 0001-0015 accepted, 0016 proposed.
+meetings that close themselves). Next: hardening and production readiness. ADRs 0001-0015 and 0017 accepted, 0016 proposed.
 **Date:** 2026-12-12
-**Verification today:** 178 unit tests (100% line coverage), 34 real-browser E2E flows (Chrome + a real LiveKit server).
+**Verification today:** 215 unit tests (100% line coverage), 40 real-browser E2E flows (Chrome + a real LiveKit server).
 
 ## Problem
 In organizational calls and meetings, two things waste time:
@@ -40,20 +40,22 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
   seconds empty (120 by default), which also deletes its LiveKit room (ADR 0014).
 - **Roles:** the creator is the main moderator and appoints others; roles belong to the live connection
   (ADR 0010).
-- **Signaling:** `/ws/{code}?user={name}[&token=..]` (ADR 0005, 0006, 0007). Client -> server:
+- **Signaling:** `/ws/{code}?user={name}[&token=..][&session=1][&resume=..]` (ADR 0005, 0006, 0007). Client -> server:
   `take | release | queue | cancel | beat | appoint | revoke | cut | give | move | remove | limits | end`.
   Server -> clients: `joined | left | role | forbidden | cut | moved | limits | ended | granted | queued |
-  assigned | denied | released | expired | skipped | lost | dequeued | audio`, each (except `audio`) with a
+  assigned | denied | released | expired | skipped | lost | dequeued | resumed | audio | session`, each (except `audio`) with a
   snapshot: `holder`, `pending`, `queue`, `remaining`, `members`, `roles`, `limits`.
 - **Limits** (env, adjustable live by moderators): `PTT_TURN_LIMIT` 60 s, `PTT_CLAIM_LIMIT` 7 s,
-  `PTT_BEAT_LIMIT` 3 s, `PTT_EMPTY_LIMIT` 120 s.
+  `PTT_BEAT_LIMIT` 3 s, `PTT_EMPTY_LIMIT` 120 s, `PTT_GRACE_LIMIT` 15 s.
 - **Edge cases handled:** holder disconnects, lost key-up (heartbeat, ADR 0008, plus window blur),
   simultaneous presses (one winner), duplicate names, malformed messages, joins to unknown or ended meetings.
 - **Client (demo page, ES modules in `static/`, no build step):** hold-to-talk key and button, request-the-floor
   button, queue and connected lists, countdown, status messages, moderator panel, End meeting, address bar
   link, audio status line.
-- **Known gaps:** no reconnection (a refresh re-joins as a plain participant and an appointed role is lost);
-  identity is a self-declared name; the main role cannot be handed over; no per-meeting limits at creation.
+- **Reconnection (ADR 0017):** a refresh or a dropped connection keeps role and queue place for the grace
+  period (`PTT_GRACE_LIMIT`, 15 s); the page reconnects by itself and rejoins on reload.
+- **Known gaps:** identity is a self-declared name (the resume token is a bearer secret in the query string);
+  closing a tab leaves the person listed until the grace period ends; the main role cannot be handed over; no per-meeting limits at creation.
 
 ## Part 2 — Audio (media layer)  [DONE for the demo]
 - WebRTC through an existing SFU, LiveKit (ADR 0002); LiveKit Cloud for the shared demo, a local server for
@@ -74,8 +76,8 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
 3. **Audio** — DONE 2026-12-11/12 (ADR 0011, 0015).
 4. **Client UI** — DONE as a demo (plain JS modules). A proper design and a framework decision wait until the UI grows.
 5. **Hardening** — IN PROGRESS: heartbeat done (ADR 0008). Server reliability (ADR 0016 P0) done: supervised loop,
-   bounded LiveKit calls, slow-client isolation, unique codes. Next: reconnection with a resume token; load test with
-   ~50 listeners.
+   bounded LiveKit calls, slow-client isolation, unique codes. Reconnection with a resume token done (ADR 0017). Next: load test
+   with ~50 listeners.
 6. **Production readiness** — NOT STARTED: CI, container, hosting with TLS, health check, observability,
    access control (ADR 0016).
 
@@ -92,7 +94,7 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
 
 ## Open questions
 - Can the main moderator hand over the role, and what happens if they disconnect?
-- Appointed moderators: any time or only at creation? Should they survive a reconnection?
+- Appointed moderators: any time or only at creation?
 - Do we need recording or transcription (it changes the media topology)?
 - Access model: public links, a passcode per meeting, or accounts?
 - Target scale: how many concurrent meetings and participants per meeting? (decides whether one instance is enough)
@@ -104,7 +106,7 @@ Findings marked *verified* come from reading the code; *hypothesis* means not re
   silently stops turn expiry and the idle monitor for every room (*verified*); (2) bound and isolate LiveKit
   calls, which run inside the global tick with a 10 s SDK timeout (*verified*); (3) isolate slow clients with a
   bounded outbound queue (*hypothesis*); (4) refuse a duplicate meeting code (*verified*, negligible odds).
-- **P1, product:** (5) reconnection with a resume token; (6) identity and access: signed join tokens, WebSocket
+- **P1, product:** (5) reconnection with a resume token (DONE 2026-12-12, ADR 0017); (6) identity and access: signed join tokens, WebSocket
   Origin check, rate limit on creating meetings; (7) LiveKit webhooks instead of guessing, token refresh,
   microphone permission before the first turn.
 - **P2, production:** (8) CI, container, hosting, health check; (9) logs, metrics, error tracking; (10) typed

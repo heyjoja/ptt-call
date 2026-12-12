@@ -8,7 +8,7 @@ from fastapi import Path as PathParam
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from ptt_call.session import NAME
+from ptt_call.protocol import NAME
 
 STATIC = Path(__file__).parent / "static"
 INDEX = STATIC / "index.html"

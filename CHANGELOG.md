@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- Reconnection (ADR 0017): a client that asks for a session gets a private resume token; a dropped connection keeps its place, role and queue position for `PTT_GRACE_LIMIT` seconds (default 15) and `resume=<token>` takes it over (`resumed` event, the old live connection is closed with 4411, a stale or foreign token is refused with 4412). The page keeps the session in `sessionStorage`, reconnects by itself with growing waits and rejoins on reload. New `protocol.py`, `sessions.py` and `admission.py`; join parameters are now a model.
 - Closing meetings (ADR 0014): an idle monitor deletes the LiveKit room and forgets the meeting after `PTT_EMPTY_LIMIT` seconds (default 120) without people, and the main moderator gets an End meeting button (with confirmation) that announces `ended`, closes every connection and closes the room; new `audio_types.py`; 5 E2E flows and 12 unit tests.
 - Shareable meeting link (ADR 0013): the page puts the code in the address bar (`/m/<code>`) when a meeting is created or joined, and opening that link prefills the code; `GET /m/{code}` serves the page (page routes live in `pages.py`); 4 E2E and 5 unit tests.
 

@@ -9,6 +9,7 @@ import pytest
 
 from tests.e2e.audio_helpers import connected, force_publish, hear, livekit_rooms
 from tests.e2e.helpers import Client
+from tests.e2e.net_helpers import drop_connection, meeting_sockets
 
 pytestmark = [pytest.mark.e2e, pytest.mark.usefixtures("needs_livekit")]
 Trio = tuple[Client, Client, Client]
@@ -110,3 +111,19 @@ def test_an_empty_meeting_is_closed_in_livekit_after_the_grace_period(
     assert wait_until_gone(
         livekit_env, ana.code, seconds=12
     )  # LiveKit alone would take ~20 s
+
+
+def test_audio_works_again_after_a_reconnect(duo: tuple[Client, Client]) -> None:
+    ana, bob = duo
+    connected(ana, bob)
+    before = meeting_sockets(bob.page)
+    drop_connection(
+        bob.page
+    )  # bob's connection to the meeting drops; he reconnects and rejoins LiveKit
+    bob.until(lambda v: meeting_sockets(bob.page) == before + 1, timeout=15)
+    connected(bob)
+    ana.press()
+    assert (
+        "Hearing ana"
+        in bob.until(lambda v: "Hearing ana" in v["audio"], timeout=20)["audio"]
+    )

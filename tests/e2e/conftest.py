@@ -24,6 +24,7 @@ LIMITS = {
     "PTT_CLAIM_LIMIT": "2",
     "PTT_BEAT_LIMIT": "3",
     "PTT_EMPTY_LIMIT": "4",  # an empty meeting is closed after 4 s here (120 s by default)
+    "PTT_GRACE_LIMIT": "3",  # a dropped connection keeps its place for 3 s here (15 s by default)
 }
 
 

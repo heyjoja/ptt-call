@@ -2,21 +2,20 @@
 
 import asyncio
 import time
-from typing import Annotated, Literal, NamedTuple, Self
+from typing import Annotated, Literal, Self
 
 from fastapi import Path as PathParam
 from fastapi import Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, model_validator
 from starlette.websockets import WebSocketDisconnected
 
+from ptt_call.admission import Admitted, admit
 from ptt_call.audio_config import mint_token
 from ptt_call.hub import Hub
 from ptt_call.moderation import Command
+from ptt_call.protocol import NAME, Member
 from ptt_call.room import Room
-from ptt_call.transport import sender
 
-NAME = r"^[A-Za-z0-9_-]{1,32}$"
-NOT_FOUND, FORBIDDEN, NAME_TAKEN = 4404, 4403, 4409
 NEEDS = {  # fields each message type must carry
     "appoint": ("target",),
     "revoke": ("target",),
@@ -27,18 +26,18 @@ NEEDS = {  # fields each message type must carry
 MODERATION = {"cut", "give", "move", "remove", "limits"}
 
 
-class Member(NamedTuple):
-    room: str
-    user: str
-    token: str | None = None
+class JoinParams(BaseModel):
+    user: str = Field(pattern=NAME)
+    token: str | None = Field(default=None, pattern=NAME)  # creator token
+    resume: str | None = Field(default=None, pattern=NAME)  # session token (ADR 0017)
+    session: bool = False  # ask for a resume token
 
 
 def member(
     room: Annotated[str, PathParam(pattern=NAME)],
-    user: Annotated[str, Query(pattern=NAME)],
-    token: Annotated[str | None, Query(pattern=NAME)] = None,
+    params: Annotated[JoinParams, Query()],
 ) -> Member:
-    return Member(room, user, token)
+    return Member(room, params.user, params.token, params.resume, params.session)
 
 
 class ClientMsg(BaseModel):
@@ -85,30 +84,6 @@ async def _pump(ws: WebSocket, room: Room, user: str) -> None:
         await _dispatch(room, user, msg)
 
 
-def _refusal(hub: Hub, who: Member) -> int | None:
-    if hub.get(who.room) is None:
-        return NOT_FOUND
-    if who.token and not hub.is_creator(who.room, who.token):
-        return FORBIDDEN
-    return None
-
-
-async def _admit(hub: Hub, ws: WebSocket, who: Member) -> Room | None:
-    await ws.accept()
-    if (code := _refusal(hub, who)) is not None:
-        await ws.close(code=code)
-        return None
-    room = hub.rooms[who.room]
-    try:
-        await room.join(who.user, sender(ws), time.monotonic())
-    except ValueError:
-        await ws.close(code=NAME_TAKEN)
-        return None
-    if who.token:  # verified by _refusal: this is the creator
-        await room.claim_main(who.user, time.monotonic())
-    return room
-
-
 async def _send_audio(hub: Hub, ws: WebSocket, who: Member) -> None:
     if hub.audio:
         token = mint_token(hub.audio.cfg, who.room, who.user)
@@ -118,13 +93,33 @@ async def _send_audio(hub: Hub, ws: WebSocket, who: Member) -> None:
         )
 
 
+async def _send_session(ws: WebSocket, admitted: Admitted) -> None:
+    if admitted.fresh:
+        message = {
+            "type": "session",
+            "resume": admitted.resume,
+            "grace": admitted.room.grace,
+        }
+        await ws.send_json(message)
+
+
+async def _depart(admitted: Admitted, user: str) -> None:
+    """A session client keeps its place for the grace period; any other leaves at once."""
+    now = time.monotonic()
+    if admitted.resume:
+        await admitted.room.sessions.detach(user, admitted.send, now)
+    else:
+        await admitted.room.leave(user, now)
+
+
 async def serve(hub: Hub, ws: WebSocket, who: Member) -> None:
-    room = await _admit(hub, ws, who)
-    if room is None:
+    admitted = await admit(hub, ws, who)
+    if admitted is None:
         return
     try:
+        await _send_session(ws, admitted)
         await _send_audio(hub, ws, who)
-        await _pump(ws, room, who.user)
+        await _pump(ws, admitted.room, who.user)
     except (
         WebSocketDisconnect,
         WebSocketDisconnected,
@@ -132,4 +127,4 @@ async def serve(hub: Hub, ws: WebSocket, who: Member) -> None:
         pass
     finally:
         # shield: cleanup must finish even if cancelled, or the floor could stay held
-        await asyncio.shield(room.leave(who.user, time.monotonic()))
+        await asyncio.shield(_depart(admitted, who.user))

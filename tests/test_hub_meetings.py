@@ -3,9 +3,8 @@
 import asyncio
 import re
 
-from ptt_call.session import NAME
-
 from ptt_call.hub import Hub
+from ptt_call.protocol import NAME
 from tests.room_support import Inbox
 
 

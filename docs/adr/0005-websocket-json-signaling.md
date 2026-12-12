@@ -35,5 +35,6 @@ release the floor (ADR 0001).
 ## Links
 - Supersedes: N/A
 - Related: 0001, 0003, 0004
+- Reconnection (`session=1`, `resume`, the `session` and `resumed` messages, close codes 4411/4412): ADR 0017.
 - Joining now requires an existing meeting created via `POST /meetings` (ADR 0010).
 - Message part superseded by: 0006 (take/release/queue/cancel, assigned/skipped/denied, pending)

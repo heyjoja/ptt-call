@@ -6,6 +6,8 @@ from typing import Any
 
 from playwright.sync_api import BrowserContext, ConsoleMessage
 
+from tests.e2e.net_helpers import TRACK_SOCKETS_JS
+
 VIEW_JS = """() => ({
   holder: document.getElementById('holder').textContent,
   timer: document.getElementById('timer').textContent,
@@ -32,6 +34,7 @@ class Client:
     def __init__(self, context: BrowserContext, name: str) -> None:
         self.context, self.name = context, name
         self.page = context.new_page()
+        self.page.add_init_script(TRACK_SOCKETS_JS)
         self.page.set_default_timeout(8000)  # fail fast instead of Playwright's 30 s
         self.code = ""
         self.errors: list[str] = []

@@ -22,6 +22,7 @@ class Hub:
         self._tokens: dict[str, str] = {}
         self.audio: Audio | None = None  # set by the app when LiveKit is configured
         self.empty_limit = 120.0  # seconds an empty meeting lives before it is closed
+        self.grace = 15.0  # seconds a dropped connection keeps its place (ADR 0017)
         self.tick_budget = (
             5.0  # seconds one room may spend in a tick before it is cut off
         )
@@ -39,6 +40,7 @@ class Hub:
         room = self.rooms[code] = Room(
             self.turn_limit, self.claim_limit, self.beat_limit
         )
+        room.grace = self.grace
         room.idle_since = now  # nobody has joined yet: the countdown starts at creation
         if self.audio:
             room.audio = RoomAudio(self.audio.gate, code)
