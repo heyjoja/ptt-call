@@ -25,7 +25,7 @@ client ignores the UI.
 - Browser: the page publishes the microphone only while the server says it holds the floor,
   and mutes at once on key-up without waiting for the server. The `livekit-client` library is
   vendored (`static/vendor`, 2.25.0) so no third-party code loads at runtime.
-- Self-hosted vs. LiveKit Cloud stays open: both work by changing the three variables.
+- Self-hosted vs. LiveKit Cloud: decided in ADR 0012 (Cloud for the shared demo).
 
 ## Consequences
 - The SFU, not the page, enforces the lock: verified in real Chrome against a real LiveKit

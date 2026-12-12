@@ -15,6 +15,7 @@
 - Moderator controls on the demo page (ADR 0010, slice 4): panel with cut and per-meeting limits, queue reorder/remove, give floor, appoint/revoke moderators; limits shown to everyone; page JavaScript split into ES modules served from `/static`; 6 new E2E flows (18 in total).
 - Audio gate (ADR 0011): listen-only LiveKit tokens sent on join, and the server grants publish permission to the floor holder only (revoking the previous one first, before announcing the floor event); optional, enabled by `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`.
 - Audio in the demo page (ADR 0011): the page connects to LiveKit, publishes the microphone only while it holds the floor, plays the speaker and shows "Audio: ..." status; `livekit-client` 2.25.0 vendored in `static/vendor`; 5 audio E2E flows against a real `livekit-server` with Chrome's fake microphone (skipped if it is not installed), 23 E2E in total.
+- ADR 0012: LiveKit Cloud for the shared demo (verified across two clients); the local livekit-server remains for development and E2E.
 ### Changed
 ### Fixed
 - Audio: a failing LiveKit permission update is logged once per streak instead of on every 0.5 s retry (66 identical tracebacks in half a minute), and the page says which audio server it cannot reach (`Audio: cannot reach the audio server (localhost:7880) from this computer`) instead of an unexplained failure. ngrok is now started through a file descriptor so the auth token no longer shows in `ps`.

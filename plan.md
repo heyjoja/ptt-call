@@ -65,7 +65,7 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
 - **Remaining:** retry/reconcile when a permission change fails, token refresh for meetings over
   an hour, ask for the microphone permission before the first turn, measure latency on real
   networks, phone access (needs LiveKit Cloud or the same network, see ADR 0011), decide
-  self-hosted vs. Cloud.
+  self-hosted vs. Cloud (decided: Cloud for the shared demo, ADR 0012).
 
 ## Milestones (each starts with failing tests, per TDD)
 1. **Floor state machine (DONE 2026-12-11, `src/ptt_call/floor.py`)** — pure logic, no network. Tests: grant, deny, release, expiry,
@@ -87,7 +87,6 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
 ## Open questions
 - Moderators appointed any time or only at creation? Can the main moderator hand over the role, and what if they disconnect?
 - Web client stack (framework, or plain JS + LiveKit JS SDK)?
-- LiveKit self-hosted or LiveKit Cloud?
 - Do we need recording/transcription (affects media topology)?
 
 ## Out of scope (for now)
