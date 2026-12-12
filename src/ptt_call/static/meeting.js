@@ -3,6 +3,16 @@ import { $, me, state } from "./state.js";
 import { render } from "./render.js";
 import { connectAudio, disconnectAudio } from "./audio.js";
 
+const LINK = /^\/m\/([A-Za-z0-9_-]{1,32})$/;  // the shareable link: /m/<code>
+const showInUrl = (code) => history.replaceState(null, "", "/m/" + encodeURIComponent(code));
+
+function openSharedLink() {
+  const match = location.pathname.match(LINK);
+  if (!match) return;
+  $("room").value = match[1];
+  $("user").focus();  // only the name is missing
+}
+
 const CLOSED = { 4404: "meeting not found", 4403: "invalid creator token", 4409: "name already taken" };
 
 // The creator token (secret) is kept per meeting code so a refresh keeps the main-moderator role.
@@ -21,6 +31,7 @@ async function createMeeting() {
   const { code, token } = await (await fetch("/meetings", { method: "POST" })).json();
   tokens.set(code, token);
   $("room").value = code;
+  showInUrl(code);
   $("user").focus();
 }
 
@@ -35,11 +46,13 @@ const route = (m) => (m.type === "audio" ? connectAudio(m) : render(m));
 
 function join(event) {
   event.preventDefault();
-  const ws = (state.ws = new WebSocket(joinUrl($("room").value)));
-  ws.onopen = () => setConnected(true, "connected");
+  const code = $("room").value;
+  const ws = (state.ws = new WebSocket(joinUrl(code)));
+  ws.onopen = () => { showInUrl(code); setConnected(true, "connected"); };
   ws.onclose = (ev) => { disconnectAudio(); setConnected(false, CLOSED[ev.code] || "disconnected"); };
   ws.onmessage = (ev) => route(JSON.parse(ev.data));
 }
 
+openSharedLink();
 $("create").onclick = createMeeting;
 $("join").onsubmit = join;

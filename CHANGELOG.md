@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- Shareable meeting link (ADR 0013): the page puts the code in the address bar (`/m/<code>`) when a meeting is created or joined, and opening that link prefills the code; `GET /m/{code}` serves the page (page routes live in `pages.py`); 4 E2E and 5 unit tests.
 
 - Agent instructions (`AGENTS.md`, imported by `.claude/CLAUDE.md`), `consciousness.md`, ADR template and `.env.example`.
 - `plan.md` and ADRs 0001-0009: floor control, WebRTC + LiveKit + Opus, Python, web-only, WebSocket signaling, queue priority with 7 s claim window, presence, holder heartbeat, E2E tests.

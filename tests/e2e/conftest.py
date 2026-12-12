@@ -93,3 +93,13 @@ def trio(
     errors = cy.errors
     cy.context.close()
     assert errors == [], "JS errors in the browser (cy)"
+
+
+@pytest.fixture
+def guest(browser: Browser) -> Iterator[Client]:
+    """A visitor who is not part of the duo/trio (for shared links, unknown meetings...)."""
+    client = Client(browser.new_context(), "cy")
+    yield client
+    errors = client.errors
+    client.context.close()
+    assert errors == [], "JS errors in the browser (guest)"

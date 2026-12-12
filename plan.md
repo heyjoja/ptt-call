@@ -32,6 +32,7 @@ The server owns a single "floor" (the talk token) per room. The lock is enforced
 ## Part 1 — PTT (control layer)  [mostly DONE]
 - State machine per room (`floor.py`): `idle -> pending(user, claim deadline) -> holder(user,
   turn deadline) -> idle | next`, plus a FIFO queue.
+- The shareable link is `/m/<code>`: the page puts the code in the address bar and opens prefilled from it (ADR 0013).
 - Meetings are created with `POST /meetings` (code + secret creator token); WebSocket signaling
   `/ws/{code}?user={name}[&token=..]` (the token makes you the main moderator, ADR 0010). (ADR 0005, 0006, 0007). Client -> server:
   `take | release | queue | cancel | beat | appoint | revoke | cut | give | move | remove |

@@ -5,19 +5,14 @@ import os
 import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
-from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, WebSocket
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 
 from ptt_call.hub import Hub
 from ptt_call.livekit_gate import Audio
+from ptt_call.pages import add_pages
 from ptt_call.session import Member, member, serve
-
-STATIC = Path(__file__).parent / "static"
-INDEX = STATIC / "index.html"
 
 
 async def _ticker(hub: Hub, interval: float = 0.5) -> None:
@@ -43,12 +38,6 @@ def _env_limit(value: float | None, name: str, default: str) -> float:
 
 
 def _add_routes(app: FastAPI, hub: Hub) -> None:
-    app.mount("/static", StaticFiles(directory=STATIC), name="static")
-
-    @app.get("/")
-    async def index() -> FileResponse:
-        return FileResponse(INDEX)
-
     @app.post("/meetings")
     async def create_meeting() -> dict[str, str]:
         code, token = hub.create()
@@ -72,6 +61,7 @@ def create_app(
     hub.audio = Audio.from_env()
     app = FastAPI(lifespan=_lifespan(hub))
     app.state.hub = hub  # exposed for tests and diagnostics
+    add_pages(app)
     _add_routes(app, hub)
     return app
 
