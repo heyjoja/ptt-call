@@ -43,20 +43,20 @@ def with_livekit(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv(name, value)
 
 
-def test_the_voice_bitrate_defaults_to_24_kbps(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_voice_bitrate_defaults_to_16_kbps(monkeypatch: pytest.MonkeyPatch) -> None:
     with_livekit(monkeypatch)
     monkeypatch.delenv("PTT_AUDIO_BITRATE", raising=False)
     config = AudioConfig.from_env()
-    assert config is not None and config.bitrate == 24_000
+    assert config is not None and config.bitrate == 16_000
 
 
 def test_the_voice_bitrate_can_be_tuned_from_the_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     with_livekit(monkeypatch)
-    monkeypatch.setenv("PTT_AUDIO_BITRATE", "16000")
+    monkeypatch.setenv("PTT_AUDIO_BITRATE", "24000")
     config = AudioConfig.from_env()
-    assert config is not None and config.bitrate == 16_000
+    assert config is not None and config.bitrate == 24_000
 
 
 @pytest.mark.parametrize("value", ["abc", "100", "999999", "-24000", ""])

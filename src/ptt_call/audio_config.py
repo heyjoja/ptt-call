@@ -11,7 +11,7 @@ class AudioConfig(NamedTuple):
     url: str  # what browsers connect to, e.g. ws://localhost:7880 or wss://<project>.livekit.cloud
     key: str
     secret: str
-    bitrate: int = 24_000  # Opus target for the speaker, bits per second (ADR 0015)
+    bitrate: int = 16_000  # Opus target for the speaker, bits per second (ADR 0015)
 
     @classmethod
     def from_env(cls) -> Self | None:
@@ -21,7 +21,7 @@ class AudioConfig(NamedTuple):
 
 
 def _bitrate() -> int:
-    raw = os.environ.get("PTT_AUDIO_BITRATE", "24000")
+    raw = os.environ.get("PTT_AUDIO_BITRATE", "16000")
     if not raw.isdigit() or not 6_000 <= int(raw) <= 128_000:
         raise ValueError(
             f"PTT_AUDIO_BITRATE must be 6000-128000 bits per second, got {raw!r}"

@@ -31,13 +31,13 @@ function onUnsubscribed(track) {
 }
 
 // Voice, not music: mono Opus capped at `bitrate`, no RED (it doubles the data), DTX on so pauses cost
-// almost nothing. Measured: ~75 kbps with the library defaults vs ~18 kbps here (ADR 0015).
+// almost nothing. Measured: ~75 kbps with the library defaults vs ~12 kbps at 16 kbps (ADR 0015).
 const roomOptions = (bitrate) => ({
   publishDefaults: { audioPreset: { maxBitrate: bitrate }, red: false, dtx: true, forceStereo: false },
   audioCaptureDefaults: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
 });
 
-export async function connectAudio({ url, token, bitrate = 24000 }) {
+export async function connectAudio({ url, token, bitrate = 16000 }) {
   const { Room, RoomEvent } = lk() || {};
   if (!Room) return void ($("audio-status").textContent = "Audio: library missing");
   $("audio-status").textContent = "Audio: connecting…";

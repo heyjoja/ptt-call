@@ -14,7 +14,7 @@ def test_a_joiner_receives_listen_only_credentials(audio_client: TestClient) -> 
     with audio_client.websocket_connect(f"/ws/{code}?user=bob") as bob:
         assert bob.receive_json()["type"] == "joined"
         msg = bob.receive_json()
-    assert (msg["type"], msg["url"], msg["bitrate"]) == ("audio", CFG.url, 24_000)
+    assert (msg["type"], msg["url"], msg["bitrate"]) == ("audio", CFG.url, 16_000)
     claims = api.TokenVerifier(CFG.key, SECRET).verify(msg["token"])
     assert claims.identity == "bob" and claims.video is not None
     assert claims.video.room == code and claims.video.can_publish is False

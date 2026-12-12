@@ -11,8 +11,10 @@ from tests.e2e.audio_helpers import connected, hear
 from tests.e2e.helpers import Client
 
 pytestmark = [pytest.mark.e2e, pytest.mark.usefixtures("needs_livekit")]
-CAP_KBPS = 24  # PTT_AUDIO_BITRATE default
-BUDGET_KBPS = CAP_KBPS * 1.3  # Opus is variable-rate: allow a little over the cap
+CAP_KBPS = 16  # PTT_AUDIO_BITRATE default
+BUDGET_KBPS = (
+    CAP_KBPS  # the average stays under the cap (~12 measured); 24 kbps would trip it
+)
 
 
 def received_kbps(listener: Client, seconds: float = 4.0) -> float:
