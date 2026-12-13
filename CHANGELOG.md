@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- Call Aimee by typing (ADR 0058): a button in the bar, for moderators of a meeting with a voice agent, opens a text box to type the command (and a "Stop her" button). It works in every browser, Firefox included, where voice recognition does not exist.
 - Aimee is called, not present (ADR 0057): her agent no longer sits in every meeting (that used about 1000 minutes with nobody speaking to her). While a moderator's microphone is live their browser listens for "Aimee" (Amy, Eimi) plus a command and sends it; the server sends the agent in with that one command, it answers once and leaves. "Aimee, stop" removes it at once. Only moderators can call her, one call at a time, 8 s apart.
 - A `Dockerfile` and `.dockerignore` to run the app in a container (ADR 0056): uv-based image, unprivileged user, health check, saved meetings in the volume `/data`, no secrets in the image (LiveKit keys and `PTT_*` are passed at run time).
 - Aimee is cheap until she is called (ADR 0055): her agent now uses speech-to-text plus a language model and a voice that run only for a turn containing her name (no realtime model listening to everything), commands are always "Aimee" + the command (a loose "stop" or "gracias" does nothing and nothing but "Aimee, stop" interrupts her), and she never leaves the call. Deployed, but LiveKit Inference answered `credit quota exhausted`, so it has not been tried by voice.

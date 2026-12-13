@@ -63,3 +63,10 @@ body[data-board="on"][data-boardfull="on"] .controls { position: fixed; z-index:
 
 #board-canvas.pan-ready { cursor: grab; }  /* Command or Ctrl held: the pointer is an open hand (ADR 0049) */
 #board-canvas.grabbing { cursor: grabbing; }
+
+/* The typed command for Aimee (ADR 0058): a small form above the button bar. */
+.aimee-form { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--bar-h, 90px) + 18px); z-index: 45; display: flex; gap: 8px; align-items: center; width: min(560px, calc(100% - 32px)); padding: 10px; border-radius: 18px; background: var(--card); box-shadow: 0 12px 36px rgba(20, 30, 60, .22); }
+.aimee-form input { flex: 1; min-width: 0; }
+.aimee-form button { flex: none; padding: 9px 16px; border-radius: 999px; font-size: 13px; }
+@media (max-width: 760px) { .aimee-form { position: fixed; bottom: calc(var(--bar-h, 72px) + 24px + env(safe-area-inset-bottom)); } }
+body[data-boardfull="on"] .aimee-form { position: fixed; }

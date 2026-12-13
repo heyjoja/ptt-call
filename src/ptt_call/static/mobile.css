@@ -52,7 +52,7 @@
   body[data-view="live"] .app { padding-bottom: calc(var(--bar-h, 72px) + 20px + env(safe-area-inset-bottom)); }
   body[data-view="live"] .controls { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 0 12px; gap: 8px; flex-wrap: wrap; }
   .controls > button { flex: 1 1 0; }
-  #queue, #speaker, #board-toggle { flex: 0 0 52px; width: 52px; height: 52px; }
+  #queue, #speaker, #board-toggle, #aimee-ask { flex: 0 0 52px; width: 52px; height: 52px; }
   #ptt { flex: 1.7 1 0; min-width: 0; height: 52px; padding: 0 12px; gap: 8px; font-size: 14px; line-height: 1.2; text-align: center; }
   .rail .end { width: 34px; height: 34px; }
   .rail .lang-button { flex-direction: row; width: auto; height: 34px; padding: 0 10px; gap: 6px; }
