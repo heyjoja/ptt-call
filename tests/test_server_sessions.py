@@ -8,6 +8,8 @@ import pytest
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from ptt_call.server import create_app
+
 Meeting = tuple[str, str]
 
 
@@ -102,8 +104,17 @@ def test_a_second_connection_with_the_same_session_replaces_the_first(
 
 
 def test_a_member_who_does_not_come_back_is_removed_and_the_token_stops_working(
-    client: TestClient, room: str
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv(
+        "PTT_DATA_DIR", ""
+    )  # in memory only; with a data folder the token keeps working (ADR 0030)
+    with TestClient(create_app(turn_limit=60)) as client:
+        room = client.post("/meetings").json()["code"]
+        _the_token_stops_working(client, room)
+
+
+def _the_token_stops_working(client: TestClient, room: str) -> None:
     hub = client.app.state.hub  # type: ignore[attr-defined]
     with client.websocket_connect(url(room, "bob", session="1")) as bob:
         token = resume_token(bob)

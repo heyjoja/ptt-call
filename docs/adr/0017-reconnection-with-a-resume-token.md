@@ -50,6 +50,10 @@ connection had not closed yet. The page did not reconnect either.
 | Resume token in `localStorage` | Survives closing the tab | A second tab could take the place over | `sessionStorage` is per tab |
 | No grace period, only auto-reconnect | Simple | Everyone sees the person leave and the role is lost | The point is to keep the place |
 
+## Revision (ADR 0030)
+With a data folder (the default) the session token is kept, as a hash, after the grace period, so a person who was
+removed can still resume until they join again or the meeting ends; a server restart no longer loses the place.
+
 ## Links
 - Supersedes: the "roles die with the connection" limit of ADR 0010
 - Related: 0005, 0008, 0010, 0014, 0016

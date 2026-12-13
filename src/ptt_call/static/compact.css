@@ -1,0 +1,21 @@
+/* Short windows, which is what zooming the browser in produces: trade decoration for room so the page never scrolls (ADR 0029). */
+@media (max-height: 640px) {
+  .app { padding: 10px; gap: 10px; }
+  .rail { padding: 4px 18px; }
+  .logo { width: 28px; }
+  .rail .avatar { width: 30px; height: 30px; font-size: 12px; }
+  .top { flex-wrap: nowrap; align-items: center; }
+  h1 { font-size: 18px; }
+  .meta { margin-top: 0; }
+  .share { padding: 8px 18px; font-size: 13px; }
+  #stage-hint, .stage-pill { display: none; }
+  .art { aspect-ratio: 16 / 7; }
+  .art .avatar { width: 40px; height: 40px; font-size: 15px; }
+  #ptt { min-width: 0; flex: 1 1 0; }
+  .rail .end { width: 30px; height: 30px; }
+  .rail .lang-button { height: 30px; }
+}
+@media (max-height: 480px) {
+  #stage-avatar, .stage-date { display: none; }
+  .tabs { margin-top: 8px !important; }
+}

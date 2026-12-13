@@ -3,20 +3,11 @@
 import asyncio
 import logging
 import time
+from collections.abc import Set as AbstractSet
 
 from ptt_call.audio_types import Gate, ParticipantGone
 
 log = logging.getLogger(__name__)
-
-
-class NullAudio:
-    """Used when LiveKit is not configured: the floor works, there is just no sound."""
-
-    async def follow(self, speaker: str | None) -> None:
-        return None
-
-    async def end(self) -> None:
-        return None
 
 
 class RoomAudio:
@@ -29,6 +20,7 @@ class RoomAudio:
     def __init__(self, gate: Gate, room: str) -> None:
         self._gate, self._room = gate, room
         self._speaker: str | None = None
+        self._opened: set[str] = set()  # who may publish in open-microphone mode
         self._failing: tuple[str, bool] | None = None
         self._down_until = 0.0
         self._failures = 0
@@ -40,6 +32,20 @@ class RoomAudio:
         # publish, and both steps are retried after the cooldown.
         if await self._try(self._speaker, False) and await self._try(speaker, True):
             self._speaker = speaker
+
+    async def open_to(self, users: frozenset[str]) -> None:
+        """Open-microphone mode: everyone in `users` may publish (ADR 0028). Revokes first, like `follow`."""
+        self._opened -= await self._apply(self._opened - users, False)
+        self._opened |= await self._apply(users - self._opened, True)
+
+    async def _apply(self, users: AbstractSet[str], allowed: bool) -> set[str]:
+        done: set[str] = set()
+        for user in users:
+            if self._cooling():
+                break
+            if await self._try(user, allowed):
+                done.add(user)
+        return done
 
     def _cooling(self) -> bool:
         return time.monotonic() < self._down_until

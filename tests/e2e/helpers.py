@@ -14,7 +14,7 @@ VIEW_JS = """() => ({
   status: document.getElementById('status').textContent,
   ptt: document.getElementById('ptt').textContent,
   pttClass: document.getElementById('ptt').className,
-  queueBtn: document.querySelector('button#queue')?.textContent,
+  queueBtn: document.querySelector('button#queue')?.getAttribute('aria-label'),
   queueItems: [...document.querySelectorAll('ol li')].map(li => li.firstChild.textContent),
   members: [...document.querySelectorAll('#members li')].map(li => li.firstChild.textContent),
   panel: !document.getElementById('mod-panel').hidden,

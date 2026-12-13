@@ -28,6 +28,11 @@ class Roles:
         del self.by_user[target]
         return [("role", target)]
 
+    def restore(self, user: str, role: str) -> None:
+        """Give back a role the person proved they had (ADR 0030)."""
+        if role in ("main", "moderator"):
+            self.by_user[user] = role
+
     def is_moderator(self, user: str) -> bool:
         return user in self.by_user  # main or appointed
 

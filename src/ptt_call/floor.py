@@ -19,6 +19,9 @@ class Floor:
         self.holder: str | None = None
         self.pending: str | None = None  # assigned from the queue, must claim in time
         self.queue: list[str] = []
+        self.slack: dict[
+            str, float
+        ] = {}  # per person: extra patience for a slow link (ADR 0031)
         self._deadline = 0.0
         self._beat = 0.0
 
@@ -79,12 +82,13 @@ class Floor:
             return "skipped" if self.pending and now >= self._deadline else None
         if now >= self._deadline:
             return "expired"
-        return "lost" if now - self._beat >= self.beat_limit else None
+        limit = self.beat_limit + self.slack.get(self.holder, 0.0)
+        return "lost" if now - self._beat >= limit else None
 
     def _advance(self, now: float) -> list[Event]:
         self.holder = self.pending = None
         if not self.queue:
             return []
         self.pending = self.queue.pop(0)
-        self._deadline = now + self.claim_limit
+        self._deadline = now + self.claim_limit + self.slack.get(self.pending, 0.0)
         return [("assigned", self.pending)]

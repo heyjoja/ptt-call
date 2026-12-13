@@ -15,6 +15,9 @@ class RecordingAudio:
     async def follow(self, speaker: str | None) -> None:
         self.timeline.append(("follow", speaker))
 
+    async def open_to(self, users: frozenset[str]) -> None:
+        return None
+
     async def end(self) -> None:
         self.timeline.append(("end", None))
 

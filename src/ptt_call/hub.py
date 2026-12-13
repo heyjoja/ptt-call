@@ -3,10 +3,14 @@
 import asyncio
 import logging
 import secrets
+from pathlib import Path
 
-from ptt_call.audio_gate import RoomAudio
 from ptt_call.livekit_gate import Audio
+from ptt_call.meeting_factory import build_room
+from ptt_call.restore import restore_room
 from ptt_call.room import Room
+from ptt_call.store import MeetingStore
+from ptt_call.store_types import Limits, NewMeeting, digest
 
 log = logging.getLogger(__name__)
 
@@ -19,9 +23,13 @@ class Hub:
         self.claim_limit = claim_limit
         self.beat_limit = beat_limit
         self.rooms: dict[str, Room] = {}
-        self._tokens: dict[str, str] = {}
+        self.creators: dict[str, str] = {}  # meeting code -> hash of its creator token
+        self.data_dir: Path | None = (
+            None  # where meetings are saved; None keeps them in memory only (ADR 0030)
+        )
         self.audio: Audio | None = None  # set by the app when LiveKit is configured
         self.empty_limit = 120.0  # seconds an empty meeting lives before it is closed
+        self.signal_every = 5.0  # seconds between heartbeats; the room judges silence in these units (ADR 0032)
         self.grace = 15.0  # seconds a dropped connection keeps its place (ADR 0017)
         self.tick_budget = (
             5.0  # seconds one room may spend in a tick before it is cut off
@@ -30,7 +38,12 @@ class Hub:
 
     def _new_code(self) -> str:
         code = secrets.token_urlsafe(6)
-        while code in self.rooms:  # never overwrite a meeting
+        taken = self.rooms.keys() | (
+            {p.name for p in self.data_dir.iterdir()}
+            if self.data_dir and self.data_dir.is_dir()
+            else set()
+        )
+        while code in taken:  # never overwrite a meeting, in memory or on disk
             code = secrets.token_urlsafe(6)
         return code
 
@@ -42,27 +55,25 @@ class Hub:
     ) -> tuple[str, str]:
         """New meeting -> (code to share, secret creator token)."""
         code, token = self._new_code(), secrets.token_urlsafe(16)
-        room = self.rooms[code] = Room(
-            turn_limit or self.turn_limit,
-            claim_limit or self.claim_limit,
-            self.beat_limit,
-        )
-        room.grace = self.grace
+        limits = Limits(turn_limit or self.turn_limit, claim_limit or self.claim_limit)
+        room = self.rooms[code] = build_room(self, code, limits)
         room.idle_since = now  # nobody has joined yet: the countdown starts at creation
-        if self.audio:
-            room.audio = RoomAudio(self.audio.gate, code)
-        self._tokens[code] = token
+        self.creators[code] = digest(token)
+        if self.data_dir:
+            room.store = MeetingStore.create(
+                self.data_dir, NewMeeting(code, limits, digest(token))
+            )
         return code, token
 
     def get(self, code: str) -> Room | None:
-        room = self.rooms.get(code)
+        room = self.rooms.get(code) or restore_room(
+            self, code
+        )  # a meeting that left memory comes back from disk
         return None if room is None or room.ended else room
 
     def is_creator(self, code: str, token: str) -> bool:
-        known = self._tokens.get(code)
-        return known is not None and secrets.compare_digest(
-            known.encode(), token.encode()
-        )
+        known = self.creators.get(code)
+        return known is not None and secrets.compare_digest(known, digest(token))
 
     async def tick(self, now: float) -> None:
         """Advance every room at once: a slow or failing room cannot hold up the others (ADR 0016)."""
@@ -97,6 +108,7 @@ class Hub:
 
     async def _drop(self, code: str, room: Room) -> None:
         self.rooms.pop(code, None)
-        self._tokens.pop(code, None)
+        self.creators.pop(code, None)
         self._failing.discard(code)
         await room.audio.end()
+        room.store.close()

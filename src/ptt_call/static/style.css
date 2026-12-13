@@ -7,13 +7,20 @@
 :root {
   --bg: #fff; --panel: #f7f8fb; --card: #fff; --ink: #14171f; --muted: #7c8392; --line: #e6e9f0;
   --blue: #2f66e8; --blue-soft: #e8efff; --red: #e0484f; --green: #26a269; --amber: #f5a623;
+  --ring: 0 0 0 3px #fff;  /* Aura (ADR 0040): a clean white ring with a soft rainbow glow, for whoever is speaking and for the talk button */
+  --aura: -4px -3px 12px rgba(255, 107, 107, .5), 4px -4px 12px rgba(255, 214, 70, .5), 5px 4px 12px rgba(70, 220, 255, .5), -4px 5px 12px rgba(184, 110, 255, .5);  /* kept close to its owner so it does not run into the next thing */
+  --aura-soft: -2px -2px 8px rgba(255, 107, 107, .3), 2px -3px 8px rgba(255, 214, 70, .3), 3px 2px 8px rgba(70, 220, 255, .3), -2px 3px 8px rgba(184, 110, 255, .3);
+  --stack: 16px;  /* the space between blocks of the right panel, and the padding of its cards (ADR 0043) */
   --shadow: 0 6px 24px rgba(31, 45, 90, .07); --radius: 28px;
 }
 * { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }  /* the page never scrolls: only inner panels do (ADR 0029) */
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 "Poppins", system-ui, sans-serif; }
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 button, input { font: inherit; color: inherit; }
+html[data-lite] body { font-family: system-ui, sans-serif; }  /* the brand font is 31 KB; lite mode never asks for it */
+html[data-lite] * { animation: none !important; transition: none !important; }
 button { cursor: pointer; border: 0; }
 button:disabled { cursor: not-allowed; opacity: .5; }
 input { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: #fff; min-width: 0; }
@@ -21,12 +28,15 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--blue-soft);
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.app { display: grid; grid-template-columns: 92px minmax(0, 1fr) 340px; gap: 20px; padding: 20px; min-height: 100dvh; }
+.app { display: grid; grid-template-columns: 92px minmax(0, 1fr) 340px; grid-template-rows: minmax(0, 1fr); gap: 20px; padding: 20px; height: 100dvh; }
 .panel { background: var(--panel); border-radius: var(--radius); }
-.rail { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 30px 0; }
-.logo { width: 46px; fill: var(--blue); }
-.main { padding: 30px 34px; min-width: 0; }
-.side { padding: 30px 24px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.rail { min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 30px 0; }
+.logo { width: 52px; height: auto; aspect-ratio: 1; clip-path: circle(46%); mix-blend-mode: multiply; }  /* the Aura isologo: the owner's picture cut to its mark and shrunk; the white of its fake transparency melts into the light bar (ADR 0041) */
+.main { position: relative; display: flex; flex-direction: column; padding: clamp(12px, 3vh, 30px) clamp(14px, 2.4vw, 34px); min-width: 0; min-height: 0; overflow: hidden; }
+.main > * { flex: none; }
+.main > .main-scroll { flex: 1 1 auto; min-height: 0; padding-inline: 26px; margin-inline: -26px; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; }  /* the one thing that scrolls: only downwards */
+.main-scroll > * { flex: none; }
+.side { position: relative; padding: clamp(12px, 3vh, 30px) 24px; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: var(--stack); }
 .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 h1 { font-size: 28px; font-weight: 600; line-height: 1.25; }
 h2 { font-size: 20px; font-weight: 600; }
@@ -39,19 +49,20 @@ h3 { font-size: 15px; font-weight: 600; }
 /* The lobby is only the join form; the live meeting adds the roster, controls and the queue. */
 body[data-view="lobby"] .roster, body[data-view="lobby"] .controls, body[data-view="lobby"] .side,
 body[data-view="lobby"] #share, body[data-view="lobby"] #live-chip, body[data-view="lobby"] #me-avatar,
-body[data-view="lobby"] #stage-live, body[data-view="live"] #lobby { display: none; }
-body[data-view="lobby"] .app { grid-template-columns: 92px minmax(0, 1fr); }
+body[data-view="lobby"] #end-meeting, body[data-view="lobby"] #side-open, body[data-view="lobby"] #stage-live, body[data-view="live"] #lobby { display: none; }
+body[data-view="lobby"] .app, body[data-side="closed"] .app { grid-template-columns: 92px minmax(0, 1fr); }
+body[data-side="closed"] .side { display: none; }
 
-@media (max-width: 1180px) {
-  .app { grid-template-columns: minmax(0, 1fr); }
-  body[data-view="lobby"] .app { grid-template-columns: minmax(0, 1fr); }
-  .rail { flex-direction: row; padding: 14px 24px; }
+@media (max-width: 1180px) {  /* narrower window or zoomed in: the logo bar goes on top and the side panel stays beside */
+  .app { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); }
+  body[data-view="lobby"] .app, body[data-side="closed"] .app { grid-template-columns: minmax(0, 1fr); }
+  .rail { grid-column: 1 / -1; flex-direction: row; padding: 10px 24px; }
   .logo { width: 36px; }
 }
 @media (max-width: 640px) {
   .app { padding: 10px; gap: 12px; }
-  .main { padding: 22px 16px; }
-  .side { padding: 22px 16px; }
+  .main { padding: clamp(10px, 2vh, 22px) 14px; }
+  .side { padding: clamp(10px, 2vh, 22px) 14px; }
   h1 { font-size: 22px; }
   .side h2 { font-size: 22px; }
 }

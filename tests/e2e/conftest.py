@@ -1,8 +1,10 @@
 """Real-browser fixtures: own server on a free port, Chrome, two joined clients."""
 
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -24,6 +26,7 @@ LIMITS = {
     "PTT_CLAIM_LIMIT": "2",
     "PTT_BEAT_LIMIT": "3",
     "PTT_EMPTY_LIMIT": "4",  # an empty meeting is closed after 4 s here (120 s by default)
+    "PTT_LOADING_ANIMATION": "0",  # the entering animation lasts 3.6 s: off here, on in its own tests
     "PTT_GRACE_LIMIT": "3",  # a dropped connection keeps its place for 3 s here (15 s by default)
 }
 
@@ -36,12 +39,13 @@ def livekit_env() -> Iterator[dict[str, str] | None]:
 
 @pytest.fixture(scope="session")
 def base_url(livekit_env: dict[str, str] | None) -> Iterator[str]:
-    port = free_port()
+    port, data = free_port(), tempfile.mkdtemp(prefix="ptt-e2e-")
     env = {
         **os.environ,
         **LIMITS,
         **(livekit_env or {}),
         "PYTHONPATH": str(ROOT / "src"),
+        "PTT_DATA_DIR": data,
     }
     cmd = [sys.executable, "-m", "uvicorn", "ptt_call.server:app", "--port", str(port)]
     proc = subprocess.Popen([*cmd, "--log-level", "warning"], cwd=ROOT, env=env)
@@ -52,6 +56,7 @@ def base_url(livekit_env: dict[str, str] | None) -> Iterator[str]:
     finally:
         proc.terminate()
         proc.wait(timeout=10)
+        shutil.rmtree(data, ignore_errors=True)
 
 
 @pytest.fixture(scope="session")

@@ -1,24 +1,25 @@
 // Moderator controls. The server re-checks every action (ADR 0010); hiding buttons is only UX.
 import { $, me, send, actionButton } from "./state.js";
+import { t } from "./i18n.js";
 
 const isMod = (m) => ["main", "moderator"].includes(m.roles[me()]);
 const isMain = (m) => m.roles[me()] === "main";
 
 export function memberActions(m, user) {
   const buttons = [];
-  if (isMod(m) && user !== m.holder && user !== m.pending) buttons.push(actionButton("Give floor", { action: "give", target: user }));
-  if (isMain(m) && !m.roles[user]) buttons.push(actionButton("Make moderator", { action: "appoint", target: user }));
-  if (isMain(m) && m.roles[user] === "moderator") buttons.push(actionButton("Remove moderator", { action: "revoke", target: user }));
+  if (isMod(m) && !m.duplex && user !== m.holder && user !== m.pending) buttons.push(actionButton(t("act.give"), { action: "give", target: user }));
+  if (isMain(m) && !m.roles[user]) buttons.push(actionButton(t("act.appoint"), { action: "appoint", target: user }));
+  if (isMain(m) && m.roles[user] === "moderator") buttons.push(actionButton(t("act.revoke"), { action: "revoke", target: user }));
   return buttons;
 }
 
 export function queueActions(m, user, position) {
   if (!isMod(m)) return [];
-  const up = actionButton("▲", { action: "move", target: user, index: position - 1 }, `Move ${user} up`);
-  const down = actionButton("▼", { action: "move", target: user, index: position + 1 }, `Move ${user} down`);
+  const up = actionButton("▲", { action: "move", target: user, index: position - 1 }, t("act.up", { name: user }));
+  const down = actionButton("▼", { action: "move", target: user, index: position + 1 }, t("act.down", { name: user }));
   up.disabled = position === 0;
   down.disabled = position === m.queue.length - 1;
-  return [up, down, actionButton("✕", { action: "remove", target: user }, `Remove ${user} from the queue`)];
+  return [up, down, actionButton("✕", { action: "remove", target: user }, t("act.remove", { name: user }))];
 }
 
 export function renderModeration(m) {
@@ -31,7 +32,7 @@ function onAction(event) {
   const button = event.target.closest("[data-action]");
   if (!button) return;
   const { action, target, index } = button.dataset;
-  if (action === "end" && !confirm("End the meeting for everyone?")) return;
+  if (action === "end" && !confirm(t("confirm.end"))) return;
   send(action, { target, index: index === undefined ? undefined : Number(index) });
   button.blur();  // keep Space for push-to-talk
 }

@@ -3,13 +3,36 @@
 import { $, el, who } from "./state.js";
 import { memberActions, queueActions } from "./moderation.js";
 import { avatar, hue } from "./ui.js";
+import { signalIcon } from "./signal.js";
+import { t } from "./i18n.js";
+import { handIcon, starIcon } from "./icons.js";
 
-const ROLE = { main: "main moderator", moderator: "moderator" };
+const ROLE = { main: "role.main", moderator: "role.moderator" };
+const STATE = { speaking: "state.speaking", pending: "state.pending", hand: "state.hand", waiting: "state.waiting" };
 
-function stateOf(m, u) {
+function stateOf(m, u) {  // a code, never the words: it becomes a CSS class and the words change with the language
   if (u === m.holder) return "speaking";
-  if (u === m.pending) return "taking the turn";
-  return m.queue.includes(u) ? "waiting" : "";
+  if (u === m.pending) return "pending";
+  return m.queue.includes(u) ? (m.duplex ? "hand" : "waiting") : "";
+}
+
+const HAND_STATES = new Set(["hand", "waiting", "pending"]);  // a hand is drawn, not written: the words stay for screen readers
+
+function iconBadge(className, words, icon) {
+  const badge = el("span", "", { className, title: words });
+  badge.setAttribute("role", "img");
+  badge.setAttribute("aria-label", words);
+  badge.append(icon);
+  return badge;
+}
+
+function stateBadge(code, words) {
+  if (!HAND_STATES.has(code)) return el("span", words, { className: "state" });
+  return iconBadge("state icon", words, handIcon());
+}
+
+function roleBadge(kind, words) {  // a star, never words: gold and filled for the main moderator, an outline for the others
+  return iconBadge(`badge icon role-${kind}`, words, starIcon());
 }
 
 function row(className, children) {
@@ -19,11 +42,11 @@ function row(className, children) {
 }
 
 function tile(m, u) {
-  const state = stateOf(m, u), role = ROLE[m.roles[u]];
+  const code = stateOf(m, u), role = ROLE[m.roles[u]] && t(ROLE[m.roles[u]]), state = code && t(STATE[code]);
   const label = who(u) + (role ? ` (${role})` : "") + (state ? ` (${state})` : "");  // e.g. "you (main moderator) (speaking)"
-  const badges = [role && el("span", role, { className: "badge" }), state && el("span", state, { className: "state" })];
-  const art = row("art", [avatar(u), row("tags", badges.filter(Boolean)), el("span", who(u), { className: "pill" })]);
-  const li = el("li", "", { className: "tile " + state.split(" ")[0] });
+  const badges = [role && roleBadge(m.roles[u], role), state && stateBadge(code, state)];
+  const art = row("art", [avatar(u), row("tags", badges.filter(Boolean)), el("span", who(u), { className: "pill" }), signalIcon(u)]);
+  const li = el("li", "", { className: "tile " + code });
   li.style.setProperty("--hue", hue(u));
   li.append(el("span", label, { className: "sr-only" }), art);
   const actions = memberActions(m, u);

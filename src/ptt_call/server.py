@@ -6,6 +6,7 @@ import os
 import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, WebSocket
@@ -35,6 +36,8 @@ def _lifespan(hub: Hub) -> Callable[[FastAPI], AbstractAsyncContextManager[None]
         task = asyncio.create_task(_ticker(hub))
         yield
         task.cancel()
+        for room in hub.rooms.values():
+            room.store.close()
         if hub.audio:
             await hub.audio.gate.close()
 
@@ -45,10 +48,25 @@ def _env_limit(value: float | None, name: str, default: str) -> float:
     return value or float(os.environ.get(name, default))
 
 
+def _data_dir() -> Path | None:
+    """Where meetings are saved (ADR 0030). `PTT_DATA_DIR=` (empty) keeps them in memory only."""
+    value = os.environ.get("PTT_DATA_DIR", "data")
+    return Path(value) if value else None
+
+
 def _add_routes(app: FastAPI, hub: Hub) -> None:
     @app.websocket("/ws/{room}")
     async def ws(websocket: WebSocket, who: Annotated[Member, Depends(member)]) -> None:
         await serve(hub, websocket, who)
+
+
+def _configure(hub: Hub) -> None:
+    """The settings that come from the environment rather than from the arguments."""
+    hub.audio = Audio.from_env()
+    hub.data_dir = _data_dir()
+    hub.empty_limit = _env_limit(None, "PTT_EMPTY_LIMIT", "120")
+    hub.grace = _env_limit(None, "PTT_GRACE_LIMIT", "15")
+    hub.signal_every = _env_limit(None, "PTT_SIGNAL_EVERY", "5")
 
 
 def create_app(
@@ -61,9 +79,7 @@ def create_app(
         _env_limit(claim_limit, "PTT_CLAIM_LIMIT", "7"),
         _env_limit(beat_limit, "PTT_BEAT_LIMIT", "3"),
     )
-    hub.audio = Audio.from_env()
-    hub.empty_limit = _env_limit(None, "PTT_EMPTY_LIMIT", "120")
-    hub.grace = _env_limit(None, "PTT_GRACE_LIMIT", "15")
+    _configure(hub)
     app = FastAPI(lifespan=_lifespan(hub))
     app.state.hub = hub  # exposed for tests and diagnostics
     add_pages(app)

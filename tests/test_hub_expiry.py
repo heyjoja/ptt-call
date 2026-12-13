@@ -15,6 +15,9 @@ class Recording:
     async def follow(self, speaker: str | None) -> None:
         return None
 
+    async def open_to(self, users: frozenset[str]) -> None:
+        return None
+
     async def end(self) -> None:
         self.ended += 1
 

@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, NamedTuple
 from ptt_call.floor import Event
 
 if TYPE_CHECKING:
+    from ptt_call.hands import Hands
+    from ptt_call.moderated_floor import ModeratedFloor
     from ptt_call.room import Room
 
 Power = Callable[[str, "Command", float], list[Event]]
@@ -17,6 +19,7 @@ class Command(NamedTuple):
     position: int = 0  # not `index`: that would shadow tuple.index
     turn: float | None = None
     claim: float | None = None
+    on: bool = False  # duplex: open (True) or close (False) the microphones
 
 
 class Moderation:
@@ -28,6 +31,7 @@ class Moderation:
             "move": self._move,
             "remove": self._remove,
             "limits": self._limits,
+            "duplex": self._duplex,
         }
 
     async def run(self, actor: str, cmd: Command, now: float) -> None:
@@ -41,19 +45,31 @@ class Moderation:
         return self.room.floor.cut(now)
 
     def _give(self, actor: str, cmd: Command, now: float) -> list[Event]:
-        if cmd.target not in self.room.members:  # never queue someone who is not here
+        if (
+            self.room.duplex or cmd.target not in self.room.members
+        ):  # no floor to give; never queue someone absent
             return []
         return self.room.floor.give(cmd.target, now)
 
     def _move(self, actor: str, cmd: Command, now: float) -> list[Event]:
-        return self.room.floor.move(cmd.target, cmd.position)
+        return self._queue().move(cmd.target, cmd.position)
 
     def _remove(self, actor: str, cmd: Command, now: float) -> list[Event]:
-        return self.room.floor.remove(cmd.target)
+        return self._queue().remove(cmd.target)
 
     def _limits(self, actor: str, cmd: Command, now: float) -> list[Event]:
         self.room.floor.set_limits(cmd.turn, cmd.claim)
         return [("limits", actor)]
+
+    def _queue(self) -> "Hands | ModeratedFloor":
+        """What the moderator is ordering: raised hands in open mode, the floor queue otherwise."""
+        return self.room.hands if self.room.duplex else self.room.floor
+
+    def _duplex(self, actor: str, cmd: Command, now: float) -> list[Event]:
+        self.room.duplex = cmd.on
+        self.room.hands.clear()  # a new mode starts with no hands up
+        cleared = self.room.floor.clear() if cmd.on else []
+        return [*cleared, ("duplex", actor)]
 
     async def end(self, actor: str, now: float) -> None:
         """Main moderator only: tell everyone; the hub then closes the room and forgets it."""

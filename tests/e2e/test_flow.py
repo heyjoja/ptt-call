@@ -19,7 +19,10 @@ def queued_behind_speaker(duo: Duo) -> None:
     ana.press()
     bob.until(lambda v: v["holder"] == "ana")
     bob.request()
-    bob.until(lambda v: v["queueBtn"] == "Leave the queue")
+    assert (
+        bob.until(lambda v: v["queueBtn"] == "Leave the queue")["queueBtn"]
+        == "Leave the queue"
+    )
 
 
 def test_both_join_and_see_each_other(duo: Duo) -> None:
@@ -46,7 +49,7 @@ def test_request_shows_queue_list_and_waiting_label(duo: Duo) -> None:
     queued_behind_speaker(duo)
     view = bob.view()
     assert view["queueItems"] == ["you"]
-    assert view["ptt"] == "Waiting for the queue"
+    assert view["ptt"] == "Waiting…"
     assert ana.until(lambda v: v["queueItems"] == ["bob"])["queueItems"] == ["bob"]
 
 

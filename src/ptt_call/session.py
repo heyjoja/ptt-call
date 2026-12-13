@@ -2,7 +2,7 @@
 
 import asyncio
 import time
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from fastapi import Path as PathParam
 from fastapi import Query, WebSocket, WebSocketDisconnect
@@ -21,9 +21,11 @@ NEEDS = {  # fields each message type must carry
     "revoke": ("target",),
     "give": ("target",),
     "move": ("target", "index"),
+    "duplex": ("on",),
+    "sig": ("q",),
     "remove": ("target",),
 }
-MODERATION = {"cut", "give", "move", "remove", "limits"}
+MODERATION = {"cut", "give", "move", "remove", "limits", "duplex"}
 
 
 class JoinParams(BaseModel):
@@ -45,8 +47,8 @@ def member(
 
 class ClientMsg(BaseModel):
     type: Literal[
-        "take", "release", "queue", "cancel", "beat",
-        "appoint", "revoke", "cut", "give", "move", "remove", "limits", "end",
+        "take", "release", "queue", "cancel", "beat", "ping", "sig",
+        "appoint", "revoke", "cut", "give", "move", "remove", "limits", "duplex", "end",
     ]  # fmt: skip
     target: str | None = Field(
         default=None, max_length=100
@@ -54,6 +56,16 @@ class ClientMsg(BaseModel):
     index: int | None = None
     turn: float | None = Field(default=None, gt=0)
     claim: float | None = Field(default=None, gt=0)
+    on: bool | None = None  # duplex: open or close the microphones
+    q: Literal[0, 1] | None = (
+        None  # sig: the person's own verdict on their signal, 1 good and 0 bad
+    )
+    id: int | None = Field(
+        default=None, ge=0
+    )  # ping: echoed back so the client can time that very ping
+    rtt: float | None = Field(
+        default=None, ge=0, le=60000
+    )  # ping: the client's measured round trip, in ms
 
     @model_validator(mode="after")
     def _has_what_the_message_needs(self) -> Self:
@@ -73,10 +85,23 @@ async def _dispatch(room: Room, user: str, msg: ClientMsg) -> None:
     elif msg.type == "end":
         await room.mod.end(user, now)
     elif msg.type in MODERATION:
-        cmd = Command(msg.type, target, msg.index or 0, msg.turn, msg.claim)
+        cmd = Command(
+            msg.type, target, msg.index or 0, msg.turn, msg.claim, bool(msg.on)
+        )
         await room.mod.run(user, cmd, now)
     else:
         await room.handle(user, msg.type, now)
+
+
+def _heartbeat(room: Room, user: str, msg: ClientMsg) -> dict[str, Any] | None:
+    """A ping tells a live link from a dead one (ADR 0024) and how slow it is (ADR 0031); a sig is the signal bit (0032)."""
+    now = time.monotonic()
+    if msg.type == "sig":
+        room.signals.note(user, msg.q, now)
+        return None  # no answer: the room hears about it only if the level changed
+    room.links.note(user, msg.rtt)
+    room.signals.heard(user, now)
+    return {"type": "pong", "id": msg.id}
 
 
 async def _pump(ws: WebSocket, room: Room, user: str) -> None:
@@ -85,6 +110,10 @@ async def _pump(ws: WebSocket, room: Room, user: str) -> None:
             msg = ClientMsg.model_validate(await ws.receive_json())
         except ValueError:  # bad JSON or schema (pydantic errors subclass ValueError)
             await ws.send_json({"type": "error"})
+            continue
+        if msg.type in ("ping", "sig"):
+            if reply := _heartbeat(room, user, msg):
+                await ws.send_json(reply)
             continue
         await _dispatch(room, user, msg)
 
@@ -104,8 +133,15 @@ async def _send_session(ws: WebSocket, admitted: Admitted) -> None:
             "type": "session",
             "resume": admitted.resume,
             "grace": admitted.room.grace,
+            "beat": admitted.room.signals.beat,
         }
         await ws.send_json(message)
+
+
+async def _send_signals(ws: WebSocket, room: Room) -> None:
+    """Everyone's level, once, for someone who just arrived; after this only changes are sent."""
+    if levels := room.signals.levels(time.monotonic()):
+        await ws.send_json({"type": "signal", "levels": levels})
 
 
 async def _depart(admitted: Admitted, user: str) -> None:
@@ -124,6 +160,7 @@ async def serve(hub: Hub, ws: WebSocket, who: Member) -> None:
     try:
         await _send_session(ws, admitted)
         await _send_audio(hub, ws, who)
+        await _send_signals(ws, admitted.room)
         await _pump(ws, admitted.room, who.user)
     except (
         WebSocketDisconnect,

@@ -87,7 +87,7 @@ def test_the_member_is_removed_after_the_grace_period_and_the_token_dies() -> No
     assert "bob" in room.members
     asyncio.run(room.tick(15))
     assert "bob" not in room.members and ("left", "bob") in [
-        (m["type"], m["user"]) for m in boxes["ana"].msgs
+        (m["type"], m.get("user")) for m in boxes["ana"].msgs
     ]
     assert room.sessions.user_for(token) is None
 

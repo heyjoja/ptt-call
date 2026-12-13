@@ -1,5 +1,13 @@
 // Entry point: each module wires its own handlers on import.
+import "./i18n.js";
+import "./preload.js";
 import "./ui.js";
+import "./tabs.js";
+import "./bar.js";
+import "./lang_menu.js";
+import "./speaker.js";
+import "./liveness.js";
+import "./offline.js";
 import "./meeting.js";
 import "./ptt.js";
 import { startTimer } from "./render.js";

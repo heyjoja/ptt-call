@@ -67,6 +67,9 @@ async def admit(hub: Hub, ws: WebSocket, who: Member) -> Admitted | None:
         return None
     room, send = hub.rooms[who.room], sender(ws)
     if who.resume:
+        room.roles.restore(
+            who.user, room.store.role_of(who.user)
+        )  # their own token is the proof; before the news goes out
         await _close_old(await room.sessions.resume(who.user, send, time.monotonic()))
         admitted: Admitted | None = Admitted(room, send, who.resume, fresh=False)
     else:

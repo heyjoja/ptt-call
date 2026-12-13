@@ -58,6 +58,9 @@ def test_the_meeting_waits_for_you_but_not_forever(duo: Duo) -> None:
 
 def test_an_expired_session_asks_you_to_join_again_instead_of_looping(duo: Duo) -> None:
     _, bob = duo
+    bob.page.wait_for_function(  # inside, with his real session already saved: only then is it safe to tamper with it
+        f"document.body.dataset.view === 'live' && sessionStorage.getItem('ptt:session:{bob.code}')"
+    )
     stale = '{"user": "bob", "resume": "stale"}'
     bob.page.evaluate(f"sessionStorage.setItem('ptt:session:{bob.code}', '{stale}')")
     bob.page.reload()

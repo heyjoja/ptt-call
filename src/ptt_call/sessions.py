@@ -1,9 +1,11 @@
 """Sessions: a dropped member keeps their place for a grace period and can resume (ADR 0017)."""
 
 import secrets
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
 from ptt_call.members import Msg, Send
+from ptt_call.store_types import Person, digest
 
 if TYPE_CHECKING:
     from ptt_call.room import Room
@@ -25,10 +27,19 @@ class Sessions:
     def issue(self, user: str) -> str:
         token = secrets.token_urlsafe(16)
         self._tokens[token] = user
+        self.room.store.set_session(user, digest(token))
         return token
 
     def user_for(self, token: str) -> str | None:
-        return self._tokens.get(token)
+        return self._tokens.get(token) or self.room.store.user_for(digest(token))
+
+    def adopt(self, people: Iterable[Person], now: float) -> None:
+        """A meeting came back from disk: those who were in it are reconnecting, with their roles waiting."""
+        for person in people:
+            if person.connected:
+                self.room.members[person.user] = _gone
+                self._deadline[person.user] = now + self.room.grace
+                self.room.roles.restore(person.user, person.role)
 
     async def detach(self, user: str, send: Send, now: float) -> None:
         """The connection dropped: keep the member, role and queue place, but stop sending to them."""

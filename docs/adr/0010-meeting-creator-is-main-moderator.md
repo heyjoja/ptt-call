@@ -23,6 +23,11 @@ are and where they come from.
   order), manage the queue (remove or reorder people), and adjust that meeting's turn limit and
   claim window. Only the main moderator appoints or removes moderators.
 
+## Revision (ADR 0030)
+Roles are now also written to the meeting's `chat.sqlite`, and given back only to the person who proves who they are
+(the creator token for the main moderator, the person's own session token for an appointed moderator). A plain
+join under the same name never inherits a role.
+
 ## Consequences
 - Rooms stop being created by the first join: a meeting must exist before people can join it.
   Identity is self-declared with no auth, so the creator is proven with the secret token, not by name.

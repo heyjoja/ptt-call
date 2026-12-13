@@ -1,57 +1,75 @@
 // Draws a server snapshot: stage, roster, push-to-talk button, status line.
-import { $, el, me, state, who } from "./state.js";
+import { $, el, me, spaceHint, state, who } from "./state.js";
+import { onLanguage, t } from "./i18n.js";
 import { renderModeration } from "./moderation.js";
 import { renderRoster } from "./roster.js";
 import { renderStage } from "./stage.js";
 import { paintAvatar } from "./ui.js";
 import { syncMic, micReady, micFailed } from "./audio.js";
+import { duplexLabel, handLabel, renderDuplex } from "./duplex.js";
+import { WAITING_MS } from "./ptt.js";
+import { shouldBlink, syncVoice } from "./voice.js";
 
-const MSG = {
-  lost: "Connection lost: your turn ended.",
-  denied: "Floor is busy: press “Request the floor” to join the queue.",
-  skipped: "Turn skipped.",
-  expired: "Turn over.",
-  cut: "A moderator took the floor away.",
-  forbidden: "Only moderators can do that.",
-  ended: "The main moderator ended the meeting.",
+const MSG = {  // what to tell the person about an event, by message key
+  lost: "msg.lost",
+  denied: "msg.denied",
+  skipped: "msg.skipped",
+  expired: "msg.expired",
+  cut: "msg.cut",
+  forbidden: "msg.forbidden",
+  ended: "msg.ended",
 };
-function talkLabel(m) {
+function talkLabel(m) {  // [words, only an instruction (those vanish once learned), longer description when the words are short]
+  if (m.duplex) return duplexLabel();
   const { holder, pending } = state.mine;
+  const travelling = state.pressed && state.waitingSince && Date.now() - state.waitingSince > WAITING_MS;
+  if (travelling && !holder && !pending) return [t("talk.waiting"), false, t("talk.waitingServer")];  // a slow link: the press is still travelling
   if (holder && state.pressed) {  // I hold the floor and my finger is (or just was) on the button (ADR 0019)
-    if (micFailed()) return "Microphone problem: let go and try again";
-    return state.tail ? "Finishing…" : micReady() ? "Speak now" : "Wait…";
+    if (micFailed()) return [t("talk.micProblemHold"), false];
+    if (state.tail) return [t("talk.finishing"), false];
+    return micReady() ? [t("talk.speakNow"), false] : [t("talk.waiting"), false, t("talk.waitingMic")];
   }
-  if (pending) return "Your turn: hold to talk";
+  if (pending) return [t("talk.yourTurn"), false];
   const waiting = !holder && (m.queue.length > 0 || m.pending);
-  return waiting ? "Waiting for the queue" : "Hold to talk (or hold Space)";
+  return waiting ? [t("talk.waiting"), false, t("talk.waitingQueue")] : [t("talk.hold") + spaceHint("hold"), true];
 }
 
 function renderPtt(m) {
   const { holder, pending, queued } = state.mine;
-  const talking = holder && state.pressed;
+  const talking = m.duplex ? state.micOpen : holder && state.pressed;
   $("ptt").classList.toggle("talking", talking && micReady() && !micFailed());
   $("ptt").classList.toggle("preparing", talking && !micReady() && !micFailed());
+  $("ptt").classList.toggle("aura", Boolean(m.duplex ? state.micOpen : state.pressed));  // pressed: the glow does not wait for the floor
   $("ptt").classList.toggle("turn", pending);
-  $("ptt").textContent = talkLabel(m);
-  $("queue").textContent = queued || pending ? "Leave the queue" : "Request the floor";
+  const [words, instruction, description] = talkLabel(m);
+  $("ptt").textContent = words;
+  $("ptt").title = description || words;  // "Waiting…" on the button, what it is waiting for one hover or one screen reader away
+  $("ptt").setAttribute("aria-label", description || words);
+  $("ptt").classList.toggle("brief", Boolean(description));
+  $("ptt").classList.toggle("learned", state.learned);
+  $("ptt").classList.toggle("icon-only", state.learned && instruction);
+  $("ptt").classList.toggle("blink", shouldBlink(m));
+  $("queue-count").textContent = m.queue.length || "";  // the number on the "Floor queue" tab (phones)
+  const waiting = queued || pending;
+  const label = handLabel(m.duplex, waiting);
+  $("queue").setAttribute("aria-label", label);
+  $("queue").title = label;
+  $("queue").classList.toggle("raised", waiting);
 }
 
 function renderRules(m) {
   const { turn, claim } = m.limits;
-  const rules = [
-    "One person speaks at a time.",
-    `Each turn lasts up to ${turn} s.`,
-    `When the floor reaches you from the queue, you have ${claim} s to start.`,
-    "Moderators can reorder the queue or take the floor away.",
-  ];
+  const rules = m.duplex
+    ? [t("rules.open.all"), t("rules.open.talk"), t("rules.open.hand"), t("rules.open.back")]
+    : [t("rules.floor.one"), t("rules.floor.turn", { turn }), t("rules.floor.claim", { claim }), t("rules.floor.mods")];
   $("rules-list").replaceChildren(...rules.map((text) => el("li", text)));
 }
 
 function renderHolder(m) {
-  const waitingFor = m.pending ? `nobody (${who(m.pending)} must take the turn)` : "nobody";
+  const waitingFor = m.pending ? t("holder.pending", { name: who(m.pending) }) : t("holder.nobody");
   $("holder").textContent = m.holder ? who(m.holder) : waitingFor;
   state.deadline = m.remaining == null ? null : performance.now() / 1000 + m.remaining;
-  $("limits-info").textContent = `Turn limit ${m.limits.turn} s · claim window ${m.limits.claim} s`;
+  $("limits-info").textContent = t("limits.info", { turn: m.limits.turn, claim: m.limits.claim });
 }
 
 export function render(m) {
@@ -59,22 +77,27 @@ export function render(m) {
   state.last = m;
   state.refresh = () => renderPtt(m);
   state.mine = { holder: m.holder === me(), pending: m.pending === me(), queued: m.queue.includes(me()) };
+  if (m.user === me() && (m.type === "granted" || m.type === "denied")) state.waitingSince = null;  // answered
   renderHolder(m);
   renderRules(m);
   renderStage(m);
+  renderDuplex(m);
   renderRoster(m);
   paintAvatar($("me-avatar"), me()).hidden = false;
   renderPtt(m);
   renderModeration(m);
-  syncMic(state.mine.holder);
+  syncMic(m.duplex ? state.micOpen : state.mine.holder);
+  syncVoice();
   const own = m.user === me();
-  const note = m.type === "ended" ? MSG.ended : own && MSG[m.type];  // `ended` is for everyone
-  $("status").textContent = state.mine.pending ? "Your turn! Hold Space (or the button) to talk." : note || "";
+  const key = m.type === "ended" ? MSG.ended : own && MSG[m.type];  // `ended` is for everyone
+  $("status").textContent = state.mine.pending ? t("status.yourTurn") : key ? t(key) : "";
 }
 
 export function startTimer() {
   setInterval(() => {
     const left = state.deadline == null ? null : Math.max(0, state.deadline - performance.now() / 1000).toFixed(0);
-    $("timer").textContent = left == null ? "" : state.mine.pending ? `— ${left}s to take the turn` : `${left}s left`;
+    $("timer").textContent = left == null ? "" : t(state.mine.pending ? "timer.toTake" : "timer.left", { left });
   }, 250);
 }
+
+onLanguage(() => state.last && render(state.last));  // the whole meeting is redrawn in the new language, nobody leaves the call

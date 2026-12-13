@@ -11,6 +11,13 @@ class ModeratedFloor(Floor):
             return []
         return [("cut", user), *self._advance(now)]
 
+    def clear(self) -> list[Event]:
+        """Drop the speaker, any pending claim and the whole queue: open-microphone mode needs no floor (ADR 0028)."""
+        user = self.holder or self.pending
+        self.holder = self.pending = None
+        self.queue.clear()
+        return [("cut", user)] if user else []
+
     def give(self, user: str, now: float) -> list[Event]:
         """Put `user` first in the queue. Idle floor -> assigned now (they still must claim it)."""
         if user in (self.holder, self.pending):

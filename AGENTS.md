@@ -10,9 +10,10 @@ ptt-call — push-to-talk calling. (Fill in stack, commands and layout as they a
 - Tests + coverage: `uv run pytest`
 - Browser E2E (needs Google Chrome; the audio flows also need `brew install livekit`, otherwise they are skipped): `uv run pytest -m e2e --no-cov` (excluded from the default run).
 - Audio by hand: set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env`, then run a local server with `livekit-server --bind 127.0.0.1 --node-ip 127.0.0.1 --keys "$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET"` (URL `ws://localhost:7880`; secret of 32+ characters). A phone through ngrok needs LiveKit Cloud credentials instead (ADR 0011).
+- Saved meetings: each one lives in `data/<code>/chat.sqlite` (`PTT_DATA_DIR`, empty = memory only; the folder holds real names, never commit or share it). Delete a folder to forget a meeting. Restart the server after any Python change: static files reload, Python does not. The page also installs a service worker that keeps its own copy of the app files (versioned by a hash of the files, so a change is picked up on the next load or two); if the page looks stale while developing, reload twice or use DevTools > Application > Service Workers > Unregister.
 - Lint / types: `uv run ruff check . && uv run mypy src tests`
 - Run the demo: `uv run uvicorn ptt_call.server:app --port 7000 --reload`, open http://localhost:7000 in two tabs.
-- Phone access: fill `NGROK_AUTHTOKEN` in `.env` (never commit it), then `set -a; source .env; set +a; ngrok http 7000 --config <(printf 'version: "3"\nagent:\n  authtoken: %s\n' "$NGROK_AUTHTOKEN")` (the agent does not read the env var by itself; the config goes through a file descriptor so the token never shows up in `ps`, unlike `--authtoken`). Always use this env var; never `ngrok config add-authtoken` or a token in files. The URL is public and the app has no auth: close the tunnel when done.
+- Phone access: run `./ngrok.sh` (starts the app and the tunnel; details below), or by hand: fill `NGROK_AUTHTOKEN` in `.env` (never commit it), then `set -a; source .env; set +a; ngrok http 7000 --config <(printf 'version: "3"\nagent:\n  authtoken: %s\n' "$NGROK_AUTHTOKEN")` (the agent does not read the env var by itself; the config goes through a file descriptor so the token never shows up in `ps`, unlike `--authtoken`). Always use this env var; never `ngrok config add-authtoken` or a token in files. The URL is public and the app has no auth: close the tunnel when done.
 
 ## Read first
 - `consciousness.md` — project consciousness: purpose, principles, and decisions-in-progress. Always write it in English, even if the conversation is in Spanish.
@@ -26,6 +27,12 @@ ptt-call — push-to-talk calling. (Fill in stack, commands and layout as they a
 
 ## Documentation language
 - All documentation is written in English — ADRs, `consciousness.md`, `CHANGELOG.md`, `AGENTS.md`, READMEs, code comments — no matter which language the user speaks or writes in. Reply to the user in their language; document in English.
+
+## Entering screen
+- `animation/loading.html` is the screen shown while someone enters a meeting; the app serves it from that folder, so replace the file there. It must expose a Lottie object named `anim` that fires `loopComplete` (the page waits for the end of a turn). The shared E2E server sets `PTT_LOADING_ANIMATION=0` to keep the suite fast; `tests/e2e/test_entering.py` runs its own server with it on.
+
+## Text the person reads
+- Every visible text is a message in `src/ptt_call/static/lang_en.js` and `lang_es.js` (same keys). In the page use `data-i18n` or `data-i18n-attr`; in code use `t("key", {values})`. `tests/test_i18n_files.py` fails if the files drift, a key is missing or unused, or text is left outside the messages. Never put words in a CSS class or CSS `content`.
 
 ## Rules
 - Follow the global quality gates, TDD (RED-GREEN-VALIDATE), and security rules.

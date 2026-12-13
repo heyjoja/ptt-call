@@ -53,10 +53,9 @@ def test_every_static_script_is_served(client: TestClient) -> None:
         assert res.status_code == 200 and "javascript" in res.headers["content-type"]
 
 
-def test_page_loads_the_vendored_livekit_client_before_the_app() -> None:
-    html = PAGE.read_text()
-    lib, app = "/static/vendor/livekit-client.umd.js", "/static/app.js"
-    assert lib in html and html.index(lib) < html.index(app)
+def test_page_does_not_load_the_audio_library_up_front() -> None:
+    """It is fetched when a meeting with audio is joined (ADR 0031), not on every visit."""
+    assert "livekit-client" not in PAGE.read_text()
 
 
 def test_the_stylesheets_and_fonts_the_page_uses_are_served(client: TestClient) -> None:
@@ -84,3 +83,11 @@ def test_the_rule_fields_start_at_60_and_7_and_their_ranges_match_the_server() -
     )  # always these, whatever the server's env says
     assert (int(turn["min"]), int(turn["max"])) == TURN_RANGE
     assert (int(claim["min"]), int(claim["max"])) == CLAIM_RANGE
+
+
+def test_the_talk_controls_cannot_be_selected_on_ios() -> None:
+    """Safari only honours the prefixed property: without it a long press selects the button text."""
+    css = (PAGE.parent / "components.css").read_text()
+    for selector in ("#ptt", ".controls"):
+        rule = re.search(re.escape(selector) + r" \{([^}]*)\}", css)
+        assert rule and "-webkit-user-select: none" in rule.group(1), selector

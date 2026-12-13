@@ -1,0 +1,103 @@
+"""One meeting's SQLite file: its configuration, the people who connected, and the raised hands (ADR 0030)."""
+
+import logging
+import sqlite3
+from collections.abc import Mapping
+from pathlib import Path
+
+from ptt_call.floor import Event
+from ptt_call.store_db import FILE, connect, folder_for, stamp
+from ptt_call.store_people import People
+from ptt_call.store_types import Limits, NewMeeting, Person, Restored, Saved
+
+log = logging.getLogger(__name__)
+_ARRIVES = """INSERT INTO participants (user, first_seen, last_seen, connected, joins)
+  VALUES (:user, :ts, :ts, 1, 1)
+  ON CONFLICT (user) DO UPDATE SET last_seen = :ts, connected = 1, joins = joins + :joins"""
+_EVENTS = {  # a resume is the same visit as before: it does not count as one more
+    "joined": (_ARRIVES, 1),
+    "resumed": (_ARRIVES, 0),
+    "left": (
+        "UPDATE participants SET connected = 0, last_seen = :ts WHERE user = :user",
+        0,
+    ),
+}
+
+
+class MeetingStore(People):
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self._conn = conn
+        self._last: Saved | None = None
+
+    @classmethod
+    def create(cls, root: Path, meeting: NewMeeting) -> "MeetingStore":
+        folder = folder_for(root, meeting.code)
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        conn = connect(folder / FILE)
+        with conn:
+            conn.execute(
+                "INSERT INTO meeting (id, code, created_at, turn_limit, claim_limit, creator_hash)"
+                " VALUES (1, ?, ?, ?, ?, ?)",
+                (meeting.code, stamp(), *meeting.limits, meeting.creator_hash),
+            )
+        return cls(conn)
+
+    @classmethod
+    def open(cls, root: Path, code: str) -> "MeetingStore | None":
+        try:
+            path = folder_for(root, code) / FILE
+        except ValueError:
+            return None
+        return cls(connect(path)) if path.is_file() else None
+
+    def load(self) -> Restored:
+        turn, claim, creator, duplex, ended = self._conn.execute(
+            "SELECT turn_limit, claim_limit, creator_hash, duplex, ended FROM meeting"
+        ).fetchone()
+        hands = self._conn.execute(
+            "SELECT user FROM queue WHERE kind = 'hands' ORDER BY position"
+        )
+        people = self._conn.execute(
+            "SELECT user, role, connected FROM participants ORDER BY first_seen, user"
+        )
+        return Restored(
+            Limits(turn, claim),
+            creator,
+            Saved(bool(duplex), bool(ended), tuple(row[0] for row in hands)),
+            tuple(Person(user, role, bool(on)) for user, role, on in people),
+        )
+
+    def record(
+        self, events: list[Event], saved: Saved, roles: Mapping[str, str]
+    ) -> None:
+        """Write-through: a failing disk is logged and the meeting carries on from memory."""
+        try:
+            with self._conn:
+                self._write(events, roles)
+                if saved != self._last:
+                    self._save(saved)
+                    self._last = saved
+        except sqlite3.Error:
+            log.warning("could not save the meeting", exc_info=True)
+
+    def _write(self, events: list[Event], roles: Mapping[str, str]) -> None:
+        ts = stamp()
+        for name, user in events:
+            if name in _EVENTS:
+                sql, joins = _EVENTS[name]
+                self._conn.execute(sql, {"user": user, "ts": ts, "joins": joins})
+            elif name == "role":
+                self._set_role(user, roles.get(user, "participant"))
+
+    def _save(self, saved: Saved) -> None:
+        self._conn.execute(
+            "UPDATE meeting SET duplex = ?, ended = ?", (saved.duplex, saved.ended)
+        )
+        self._conn.execute("DELETE FROM queue WHERE kind = 'hands'")
+        self._conn.executemany(
+            "INSERT INTO queue (kind, position, user) VALUES ('hands', ?, ?)",
+            enumerate(saved.hands),
+        )
+
+    def close(self) -> None:
+        self._conn.close()

@@ -55,7 +55,9 @@ def test_participants_are_tiles_with_an_avatar_a_name_pill_and_a_role_badge(
     tile = bob.page.locator("#members li", has_text="ana").first
     assert tile.locator(".avatar").inner_text() == "A"
     assert tile.locator(".pill").inner_text() == "ana"
-    assert "main moderator" in tile.locator(".badge").inner_text().lower()
+    assert (
+        tile.locator(".badge").get_attribute("aria-label") == "main moderator"
+    )  # a golden star: the words are for screen readers
 
 
 def test_the_stage_says_who_has_the_floor(duo: Duo) -> None:

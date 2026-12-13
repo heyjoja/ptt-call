@@ -2,7 +2,8 @@
 
 import asyncio
 
-from ptt_call.audio_gate import NullAudio, RoomAudio
+from ptt_call.audio_gate import RoomAudio
+from ptt_call.null_audio import NullAudio
 from tests.audio_support import FakeGate
 
 

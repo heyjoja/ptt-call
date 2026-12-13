@@ -1,14 +1,26 @@
 """One call room: a Floor plus the connected members. Transport-agnostic."""
 
-from ptt_call.audio_gate import NullAudio
 from ptt_call.audio_types import Follower
 from ptt_call.floor import Event
+from ptt_call.hands import Hands
+from ptt_call.links import Links
 from ptt_call.members import Members, Msg, Send
 from ptt_call.moderated_floor import ModeratedFloor
 from ptt_call.moderation import Moderation
+from ptt_call.null_audio import NullAudio
+from ptt_call.null_store import NullStore
 from ptt_call.roles import Roles
 from ptt_call.sessions import Sessions
+from ptt_call.signals import Signals
+from ptt_call.store_types import Saved, Store
 
+FLOOR_ACTIONS = {  # what each client action calls on the floor
+    "take": "take",
+    "release": "release",
+    "queue": "enqueue",
+    "cancel": "leave",
+    "beat": "beat",
+}
 PRIVATE = {"denied", "forbidden"}  # delivered only to the user they are about
 
 
@@ -19,25 +31,25 @@ class Room:
         self.floor = ModeratedFloor(turn_limit, claim_limit, beat_limit)
         self.members = Members()
         self.roles = Roles()
+        self.links = Links(self.floor)  # each person's measured connection (ADR 0031)
+        self.signals = Signals(
+            self.floor.slack
+        )  # how good each person's link is (ADR 0032)
+        self.hands = Hands()  # raised hands in open-microphone mode (ADR 0028)
         self.mod = Moderation(self)
         self.sessions = Sessions(self)
         self.grace = 15.0  # seconds a dropped connection keeps its place (ADR 0017)
         self.audio: Follower = NullAudio()
+        self.store: Store = NullStore()  # what survives a restart (ADR 0030)
+        self.duplex = False  # open microphones, no floor (ADR 0028)
         self.ended = False  # the main moderator ended the meeting (ADR 0014)
-        # when the last person left; None while someone is in
-        self.idle_since: float | None = None
-        self._actions = {
-            "take": self.floor.take,
-            "release": self.floor.release,
-            "queue": self.floor.enqueue,
-            "cancel": self.floor.leave,
-            "beat": self.floor.beat,
-        }
+        self.idle_since: float | None = None  # when the last person left
 
     async def join(self, user: str, send: Send, now: float) -> None:
         if user in self.members:
             raise ValueError("name already taken in this room")
         self.members[user] = send
+        self.signals.heard(user, now)
         self.idle_since = None
         await self.broadcast([("joined", user)], now)
 
@@ -45,6 +57,9 @@ class Room:
         self.members.pop(user, None)
         self.roles.drop(user)
         self.sessions.forget(user)
+        self.hands.remove(user)
+        self.links.forget(user)
+        self.signals.forget(user)
         if not self.members:
             self.idle_since = now
         await self.broadcast([("left", user), *self.floor.leave(user, now)], now)
@@ -61,27 +76,44 @@ class Room:
         await self.broadcast(self.roles.revoke(actor, target), now)
 
     async def handle(self, user: str, action: str, now: float) -> None:
-        await self.broadcast(self._actions[action](user, now), now)
+        if self.duplex:
+            events = self.hands.act(user, action)
+        else:
+            events = getattr(self.floor, FLOOR_ACTIONS[action])(user, now)
+        await self.broadcast(events, now)
 
     async def tick(self, now: float) -> None:
         await self.sessions.expire(now)
+        if changes := self.signals.changes(
+            now
+        ):  # one tiny message, and only when somebody's level changed
+            await self.members.deliver(
+                list(self.members), {"type": "signal", "levels": changes}
+            )
         await self.broadcast(self.floor.tick(now), now)
 
     def _snapshot(self, now: float) -> Msg:
         return {
             "holder": self.floor.holder,
             "pending": self.floor.pending,
-            "queue": list(self.floor.queue),
+            "queue": self.hands.order if self.duplex else list(self.floor.queue),
             "remaining": self.floor.remaining(now),
             "members": sorted(self.members),
             "roles": dict(self.roles.by_user),
             "limits": {"turn": self.floor.turn_limit, "claim": self.floor.claim_limit},
+            "duplex": self.duplex,
         }
 
     async def broadcast(self, events: list[Event], now: float) -> None:
         await self.audio.follow(
             self.floor.holder
         )  # permission first, then tell the clients
+        await self.audio.open_to(
+            frozenset(self.members) if self.duplex else frozenset()
+        )
+        if events:
+            saved = Saved(self.duplex, self.ended, tuple(self.hands.order))
+            self.store.record(events, saved, self.roles.by_user)
         for name, user in events:
             msg = {"type": name, "user": user, **self._snapshot(now)}
             targets = [user] if name in PRIVATE else list(self.members)

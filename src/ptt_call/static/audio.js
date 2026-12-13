@@ -1,20 +1,32 @@
 // LiveKit audio: hear the speaker, and publish the microphone only while we hold the floor.
 // The server decides who may publish (ADR 0011); this module only follows it.
-import { $, state } from "./state.js";
+import { $, me, state } from "./state.js";
+import { loadLiveKit } from "./livekit_loader.js";
+import { onLanguage, t } from "./i18n.js";
+import { route } from "./speaker.js";
+import { micAllowed } from "./voice.js";
+import { unwatch, unwatchAll, watch } from "./speaking.js";
+import { watchPlayback } from "./unlock.js";
 
 const players = new Map();  // track sid -> { el, track } for every speaker we hear
 const SETTLE_MS = 300;  // once the mic is published, let the listeners' side catch up before saying "speak now"
 const MIC_ATTEMPTS = 40;  // x 200 ms: how long to keep trying while the server's publish permission is on its way
 let room = null, active = false, wanted = false, readyAt = 0, failed = false;
 
-const lk = () => window.LivekitClient;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let describe = () => t("audio.state.notConfigured");  // what the status line says, as a function so it follows the language
+const show = (fn) => { describe = fn; $("audio-status").textContent = t("audio.line", { state: describe() }); };
+onLanguage(() => show(describe));
+show(describe);
 
 function renderAudio() {
   if (!room) return;
-  const heard = [...players.values()].map(({ el }) => el.dataset.speaker);
-  const parts = [active && "Microphone on", heard.length && `Hearing ${heard.join(", ")}`].filter(Boolean);
-  $("audio-status").textContent = "Audio: " + (parts.join(" · ") || "connected");
+  show(() => {
+    const heard = [...players.values()].map(({ el }) => el.dataset.speaker);
+    const parts = [active && t("audio.micOn"), heard.length && t("audio.hearing", { names: heard.join(", ") })].filter(Boolean);
+    return parts.join(" · ") || t("audio.state.connected");
+  });
 }
 
 function onSubscribed(track, _publication, participant) {
@@ -22,11 +34,14 @@ function onSubscribed(track, _publication, participant) {
   const el = track.attach();
   el.dataset.speaker = participant.identity;
   document.body.append(el);
+  route(el);  // on a phone, to the loudspeaker or the earpiece, as the person chose
   players.set(track.sid, { el, track });
+  watch(participant.identity, track.mediaStream);  // who is talking is measured on this device, from audio already here
   renderAudio();
 }
 
-function onUnsubscribed(track) {
+function onUnsubscribed(track, _publication, participant) {
+  unwatch(participant.identity);
   track.detach().forEach((el) => el.remove());
   players.delete(track.sid);
   renderAudio();
@@ -40,23 +55,26 @@ const roomOptions = (bitrate) => ({
 });
 
 export async function connectAudio({ url, token, bitrate = 16000 }) {
-  const { Room, RoomEvent } = lk() || {};
-  if (!Room) return void ($("audio-status").textContent = "Audio: library missing");
-  $("audio-status").textContent = "Audio: connecting…";
+  show(() => t("audio.state.loading"));
+  const { Room, RoomEvent } = (await loadLiveKit().catch(() => null)) || {};
+  if (!Room) return void show(() => t("audio.state.missing"));
+  show(() => t("audio.state.connecting"));
   room = new Room(roomOptions(bitrate));
   room.on(RoomEvent.TrackSubscribed, onSubscribed);
   room.on(RoomEvent.TrackUnsubscribed, onUnsubscribed);
-  room.on(RoomEvent.Disconnected, () => ($("audio-status").textContent = "Audio: disconnected"));
+  watchPlayback(room, RoomEvent.AudioPlaybackStatusChanged);
+  room.on(RoomEvent.Disconnected, () => show(() => t("audio.state.disconnected")));
   try {
     await room.connect(url, token);
     renderAudio();
   } catch {
     // Typical cause: the server hands out ws://localhost:... and "localhost" is this computer, not the host.
-    $("audio-status").textContent = `Audio: cannot reach the audio server (${new URL(url).host}) from this computer`;
+    show(() => t("audio.state.cannot", { host: new URL(url).host }));
   }
 }
 
 export function disconnectAudio() {
+  unwatchAll();
   if (room) room.disconnect();
   room = null; active = wanted = false;
   players.clear();
@@ -73,13 +91,19 @@ export async function syncMic(want) {
   if (!room || active === want) return;
   failed = false;
   for (let attempt = 0; attempt < MIC_ATTEMPTS && wanted === want; attempt++) {
-    try { await room.localParticipant.setMicrophoneEnabled(want); active = want; break; }
+    try { await room.localParticipant.setMicrophoneEnabled(want); active = want; if (want) micAllowed(); watchOwnMic(want); break; }
     catch { await sleep(200); }  // the publish permission may still be on its way from the server
   }
   failed = want && !active && wanted === want;  // gave up while still wanted
   if (active && want) announceWhenReady();
   renderAudio();
   state.refresh();
+}
+
+function watchOwnMic(on) {  // my own avatar pulses while my voice is going out
+  const source = window.LivekitClient?.Track?.Source?.Microphone;
+  const stream = on && room?.localParticipant.getTrackPublication(source)?.track?.mediaStream;
+  if (stream) watch(me(), stream); else unwatch(me());
 }
 
 function announceWhenReady() {
@@ -89,6 +113,7 @@ function announceWhenReady() {
 
 // Test seam: lets the E2E suite measure what we hear and try to publish against the server's lock.
 window.pttAudio = {
+  room: () => room,
   stats: async () => Promise.all([...players.values()].map(async ({ el, track }) => {
     const rtp = (await track.getReceiverStats()) || {};
     return { speaker: el.dataset.speaker, bytes: rtp.bytesReceived ?? 0 };
