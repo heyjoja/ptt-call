@@ -1,5 +1,6 @@
 """One call room: a Floor plus the connected members. Transport-agnostic."""
 
+from ptt_call.agent_calls import AgentCalls
 from ptt_call.audio_types import Follower
 from ptt_call.board_relay import BoardRelay
 from ptt_call.floor import Event
@@ -43,6 +44,7 @@ class Room:
             Whiteboard()
         )  # the shared drawing; saved when there is a data folder (ADR 0044)
         self.relay = BoardRelay(self)
+        self.agent_calls = AgentCalls(self)
         self.mod = Moderation(self)
         self.sessions = Sessions(self)
         self.grace = 15.0  # seconds a dropped connection keeps its place (ADR 0017)
@@ -138,6 +140,9 @@ class Room:
             "duplex": self.duplex,
             "board": self.board_on,
             "guests": list(self.guests),
+            "reserved": list(
+                self.reserved
+            ),  # a voice agent can be called here (ADR 0057)
         }
 
     async def broadcast(self, events: list[Event], now: float) -> None:

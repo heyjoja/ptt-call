@@ -1,11 +1,10 @@
 [project]
 name = "livekit-agent"
-version = "0.2.0"
-description = "Aimee, the voice agent of ptt-call (ADR 0052, 0053, 0055)"
+version = "0.3.0"
+description = "Aimee, the voice agent of ptt-call: called for one command, answers once, leaves (ADR 0057)"
 requires-python = ">=3.10"
 dependencies = [
     "livekit-agents==1.9.2",
-    "livekit-plugins-silero==1.9.2",
     "python-dotenv",
 ]
 

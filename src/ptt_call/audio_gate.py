@@ -3,7 +3,9 @@
 import asyncio
 import logging
 import time
+from collections.abc import Coroutine
 from collections.abc import Set as AbstractSet
+from typing import Any
 
 from ptt_call.audio_types import Gate, ParticipantGone
 
@@ -106,6 +108,27 @@ class RoomAudio:
         self._opened.discard(user)
         if self._speaker == user:
             self._speaker = None
+
+    async def invoke(self, name: str, command: str) -> bool:
+        """Call the voice agent for one command (ADR 0057). False when LiveKit would not take it."""
+        return await self._best_effort(
+            self._gate.invoke_agent(self._room, name, command), "call the agent"
+        )
+
+    async def silence(self) -> bool:
+        """Cut the voice agent off: it leaves the room."""
+        return await self._best_effort(
+            self._gate.stop_agents(self._room), "silence the agent"
+        )
+
+    async def _best_effort(self, call: Coroutine[Any, Any, None], what: str) -> bool:
+        try:
+            async with asyncio.timeout(self.call_timeout):
+                await call
+        except Exception as error:  # noqa: BLE001 - the agent must never break the meeting
+            log.warning("could not %s in %s: %r", what, self._room, error)
+            return False
+        return True
 
     async def agents(self) -> frozenset[str] | None:
         """Voice agents that are really working: present in LiveKit and still sending their heartbeat (ADR 0054).

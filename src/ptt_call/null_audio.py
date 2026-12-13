@@ -13,6 +13,12 @@ class NullAudio:
     def forget(self, user: str) -> None:
         return None
 
+    async def invoke(self, name: str, command: str) -> bool:
+        return False
+
+    async def silence(self) -> bool:
+        return False
+
     async def agents(self) -> frozenset[str] | None:
         return frozenset()
 

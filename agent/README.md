@@ -15,9 +15,11 @@ The Dockerfile comes from `lk agent dockerfile`; dependencies are pinned in `pyp
 (`livekit-agents` 1.9.2 and `livekit-plugins-silero`). The project's plan allows one cloud agent, so there is only this one.
 Nothing here is covered by the app's tests.
 
-## Hearing
-Nothing reaches her until a moderator is on the air: in push-to-talk only the person holding the floor is heard
-by anybody, so a moderator must hold the floor (or the microphones must be open) and say "Aimee, ...".
+## How she works
+She is not in the call. A moderator's browser hears "Aimee, <command>" and the app sends this agent into the room with the
+command as the job's metadata (`ptt_call/agent_calls.py`, ADR 0057). She answers once and leaves; there is no speech-to-text
+and nothing listens. Test it without a browser: connect to the meeting's WebSocket as its creator and send
+`{"type": "aimee", "text": "saluda"}`.
 
 ## History
 `aimee_v1.py` is the first code version (greets on entering, answers anyone) and `builder-aimee-backup.json` is the

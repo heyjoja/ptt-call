@@ -61,6 +61,28 @@ class LiveKitGate:
             if p.kind == api.ParticipantInfo.Kind.AGENT
         }
 
+    async def invoke_agent(self, room: str, name: str, command: str) -> None:
+        """Send the voice agent into the room with one command; it answers once and leaves (ADR 0057)."""
+        request = api.CreateAgentDispatchRequest(
+            agent_name=name, room=room, metadata=command
+        )
+        await self._client().agent_dispatch.create_dispatch(request)
+
+    async def stop_agents(self, room: str) -> None:
+        """Remove every voice agent from the room: it stops talking at once."""
+        try:
+            listed = await self._client().room.list_participants(
+                api.ListParticipantsRequest(room=room)
+            )
+        except api.ServerError as error:
+            if error.code == "not_found":
+                return
+            raise
+        for person in listed.participants:
+            if person.kind == api.ParticipantInfo.Kind.AGENT:
+                who = api.RoomParticipantIdentity(room=room, identity=person.identity)
+                await self._client().room.remove_participant(who)
+
     async def delete_room(self, room: str) -> None:
         try:
             await self._client().room.delete_room(api.DeleteRoomRequest(room=room))

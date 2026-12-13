@@ -52,7 +52,4 @@ def mint_token(cfg: AudioConfig, who: Member, role: str = "participant") -> str:
             {"role": role}
         )  # a voice agent reads it to know who is a moderator (ADR 0053)
     )
-    if cfg.agent:  # LiveKit sends the agent when this token creates the room, so it joins once per meeting
-        dispatch = api.RoomAgentDispatch(agent_name=cfg.agent)
-        token = token.with_room_config(api.RoomConfiguration(agents=[dispatch]))
     return token.with_ttl(timedelta(hours=1)).to_jwt()

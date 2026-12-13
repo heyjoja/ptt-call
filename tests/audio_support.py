@@ -18,6 +18,8 @@ class FakeGate:
         self.deleted: list[str] = []
         self.roles: list[tuple[str, str, str]] = []
         self.agents: dict[str, str] = {}  # what list_agents answers
+        self.invoked: list[tuple[str, str, str]] = []  # (room, agent, command)
+        self.stopped: list[str] = []
         self.attempts = 0  # every call, successful or not
         self.fail = False  # LiveKit is down
         self.hang = False  # LiveKit does not answer
@@ -39,6 +41,14 @@ class FakeGate:
     async def set_role(self, room: str, identity: str, role: str) -> None:
         await self._behave()
         self.roles.append((room, identity, role))
+
+    async def invoke_agent(self, room: str, name: str, command: str) -> None:
+        await self._behave()
+        self.invoked.append((room, name, command))
+
+    async def stop_agents(self, room: str) -> None:
+        await self._behave()
+        self.stopped.append(room)
 
     async def list_agents(self, room: str) -> dict[str, str]:
         await self._behave()

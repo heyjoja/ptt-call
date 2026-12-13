@@ -18,6 +18,12 @@ class Recording:
     async def open_to(self, users: frozenset[str]) -> None:
         return None
 
+    async def invoke(self, name: str, command: str) -> bool:
+        return False
+
+    async def silence(self) -> bool:
+        return False
+
     def forget(self, user: str) -> None:
         return None
 

@@ -19,6 +19,7 @@ const MSG = {  // what to tell the person about an event, by message key
   cut: "msg.cut",
   forbidden: "msg.forbidden",
   ended: "msg.ended",
+  aimee: "msg.aimee",
 };
 function talkLabel(m) {  // [words, only an instruction (those vanish once learned), longer description when the words are short]
   if (m.duplex) return duplexLabel();

@@ -7,6 +7,7 @@ import { route } from "./speaker.js";
 import { micAllowed } from "./voice.js";
 import { unwatch, unwatchAll, watch } from "./speaking.js";
 import { watchPlayback } from "./unlock.js";
+import { listenForAimee } from "./aimee.js";
 
 const players = new Map();  // track sid -> { el, track } for every speaker we hear
 const SETTLE_MS = 300;  // once the mic is published, let the listeners' side catch up before saying "speak now"
@@ -75,6 +76,7 @@ export async function connectAudio({ url, token, bitrate = 16000 }) {
 
 export function disconnectAudio() {
   unwatchAll();
+  listenForAimee(false);
   if (room) room.disconnect();
   room = null; active = wanted = false;
   players.clear();
@@ -91,7 +93,7 @@ export async function syncMic(want) {
   if (!room || active === want) return;
   failed = false;
   for (let attempt = 0; attempt < MIC_ATTEMPTS && wanted === want; attempt++) {
-    try { await room.localParticipant.setMicrophoneEnabled(want); active = want; if (want) micAllowed(); watchOwnMic(want); break; }
+    try { await room.localParticipant.setMicrophoneEnabled(want); active = want; if (want) micAllowed(); watchOwnMic(want); listenForAimee(want); break; }
     catch { await sleep(200); }  // the publish permission may still be on its way from the server
   }
   failed = want && !active && wanted === want;  // gave up while still wanted

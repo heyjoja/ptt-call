@@ -23,6 +23,7 @@ def test_join_sends_snapshot_with_members() -> None:
             "duplex": False,
             "board": False,
             "guests": [],
+            "reserved": [],
         }
     ]
 

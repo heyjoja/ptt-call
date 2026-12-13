@@ -74,14 +74,13 @@ def test_a_silly_bitrate_is_rejected_at_startup(
         AudioConfig.from_env()
 
 
-def test_a_configured_agent_is_dispatched_by_the_token_and_none_otherwise() -> None:
-    verify = api.TokenVerifier("devkey", SECRET).verify
-    plain = verify(mint_token(CFG, Member("r", "bob"))).room_config
-    assert plain is None or not plain.agents
+def test_a_token_never_sends_the_voice_agent_into_the_room() -> None:
+    """The agent is dispatched only when a moderator calls it (ADR 0057): a token must not do it on creation."""
     with_agent = CFG._replace(agent="Aimee")
-    claims = verify(mint_token(with_agent, Member("r", "bob")))
-    assert claims.room_config is not None
-    assert [a.agent_name for a in claims.room_config.agents] == ["Aimee"]
+    claims = api.TokenVerifier("devkey", SECRET).verify(
+        mint_token(with_agent, Member("r", "bob"))
+    )
+    assert claims.room_config is None or not claims.room_config.agents
 
 
 def test_the_agent_name_comes_from_ptt_agent(monkeypatch: pytest.MonkeyPatch) -> None:

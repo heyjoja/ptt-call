@@ -22,6 +22,12 @@ class Recorder:
     async def open_to(self, users: frozenset[str]) -> None:
         self.opened.append(users)
 
+    async def invoke(self, name: str, command: str) -> bool:
+        return False
+
+    async def silence(self) -> bool:
+        return False
+
     def forget(self, user: str) -> None:
         self.forgotten.append(user)
 

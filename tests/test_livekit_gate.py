@@ -1,6 +1,7 @@
 """LiveKitGate sends the permission update to LiveKit (ADR 0011)."""
 
 import asyncio
+from typing import Any
 
 import pytest
 from livekit import api
@@ -96,3 +97,47 @@ def test_voice_agents_are_listed_with_their_heartbeat_and_a_missing_room_means_n
     )
     with pytest.raises(api.ServerError):
         asyncio.run(gate.list_agents("r1"))
+
+
+def test_calling_the_agent_sends_a_dispatch_with_the_command() -> None:
+    from types import SimpleNamespace as NS
+
+    sent: list[Any] = []
+
+    async def create(request: Any) -> None:
+        sent.append(request)
+
+    class FakeDispatchAPI(FakeAPI):
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__(*args, **kwargs)
+            self.agent_dispatch = NS(create_dispatch=create)
+
+    import pytest as _pytest
+
+    with _pytest.MonkeyPatch.context() as patch:
+        patch.setattr(api, "LiveKitAPI", FakeDispatchAPI)
+        asyncio.run(LiveKitGate(CFG).invoke_agent("r1", "Aimee", "saluda"))
+    (request,) = sent
+    assert (request.agent_name, request.room, request.metadata) == (
+        "Aimee",
+        "r1",
+        "saluda",
+    )
+
+
+def test_silencing_removes_every_agent_and_nobody_else(gate: LiveKitGate) -> None:
+    from types import SimpleNamespace as NS
+
+    removed: list[Any] = []
+
+    async def remove(who: Any) -> None:
+        removed.append(who.identity)
+
+    agent = NS(kind=api.ParticipantInfo.Kind.AGENT, identity="agent-1")
+    person = NS(kind=api.ParticipantInfo.Kind.STANDARD, identity="ana")
+    asyncio.run(gate.set_role("r1", "ana", "main"))  # makes the client
+    service = FakeAPI.created[-1].room
+    service.listed = NS(participants=[person, agent])
+    service.remove_participant = remove  # type: ignore[attr-defined]
+    asyncio.run(gate.stop_agents("r1"))
+    assert removed == ["agent-1"]

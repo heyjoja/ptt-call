@@ -97,6 +97,7 @@ export const en = {
   "msg.expired": "Turn over.",
   "msg.cut": "A moderator took the floor away.",
   "msg.forbidden": "Only moderators can do that.",
+  "msg.aimee": "Calling Aimee…",
   "msg.ended": "The main moderator ended the meeting.",
   "status.yourTurn": "Your turn! Hold Space (or the button) to talk.",
   "status.connected": "connected",

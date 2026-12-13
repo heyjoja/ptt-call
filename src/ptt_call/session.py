@@ -24,6 +24,7 @@ NEEDS = {  # fields each message type must carry
     "move": ("target", "index"),
     "duplex": ("on",),
     "board": ("on",),
+    "aimee": ("text",),
     "sig": ("q",),
     "remove": ("target",),
 }
@@ -51,12 +52,15 @@ class ClientMsg(BoardFields):
     type: Literal[
         "take", "release", "queue", "cancel", "beat", "ping", "sig",
         "appoint", "revoke", "cut", "give", "move", "remove", "limits", "duplex", "end",
-        "wb_pts", "wb_stroke", "wb_erase", "wb_undo", "cursor", "board",
+        "wb_pts", "wb_stroke", "wb_erase", "wb_undo", "cursor", "board", "aimee", "aimee_stop",
     ]  # fmt: skip
     target: str | None = Field(
         default=None, max_length=100
     )  # looked up among the members, never trusted
     index: int | None = None
+    text: str | None = Field(
+        default=None, max_length=300
+    )  # aimee: the command a moderator spoke
     turn: float | None = Field(default=None, gt=0)
     claim: float | None = Field(default=None, gt=0)
     on: bool | None = None  # duplex: open or close the microphones
@@ -82,7 +86,9 @@ class ClientMsg(BoardFields):
 
 async def _dispatch(room: Room, user: str, msg: ClientMsg) -> None:
     now, target = time.monotonic(), msg.target or ""
-    if msg.type in BOARD:
+    if msg.type in ("aimee", "aimee_stop"):
+        await room.agent_calls.handle(user, msg.type, msg.text or "")
+    elif msg.type in BOARD:
         await room.relay.act(user, msg.model_dump(exclude_none=True))
     elif msg.type == "appoint":
         await room.appoint(user, target, now)

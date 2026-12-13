@@ -97,6 +97,7 @@ export const es = {
   "msg.expired": "Se acabó el turno.",
   "msg.cut": "Un moderador te quitó la palabra.",
   "msg.forbidden": "Solo los moderadores pueden hacer eso.",
+  "msg.aimee": "Llamando a Aimee…",
   "msg.ended": "El moderador principal terminó la reunión.",
   "status.yourTurn": "¡Tu turno! Mantén Espacio (o el botón) para hablar.",
   "status.connected": "conectado",
