@@ -158,7 +158,7 @@ def test_the_schema_is_versioned_and_reopening_keeps_it(tmp_path: Path) -> None:
     version = sqlite3.connect(tmp_path / "abc" / "chat.sqlite").execute(
         "PRAGMA user_version"
     )
-    assert version.fetchone() == (1,)
+    assert version.fetchone() == (2,)  # 2: meeting.board (ADR 0047)
 
 
 def test_the_folder_is_private_to_the_owner(tmp_path: Path) -> None:

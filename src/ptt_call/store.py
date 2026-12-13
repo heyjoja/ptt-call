@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from ptt_call.floor import Event
-from ptt_call.store_db import FILE, connect, folder_for, stamp
+from ptt_call.store_db import FILE, VERSION, connect, folder_for, stamp
 from ptt_call.store_people import People
 from ptt_call.store_types import Limits, NewMeeting, Person, Restored, Saved
 
@@ -59,6 +59,7 @@ class MeetingStore(People):
                 conn.execute(
                     "ALTER TABLE meeting ADD COLUMN board INTEGER NOT NULL DEFAULT 0"
                 )
+                conn.execute(f"PRAGMA user_version = {VERSION}")
         return cls(conn)
 
     def load(self) -> Restored:
