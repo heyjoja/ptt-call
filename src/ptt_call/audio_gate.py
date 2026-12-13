@@ -15,6 +15,9 @@ class RoomAudio:
         2.0  # seconds one LiveKit call may take (the SDK's own default is 10)
     )
     cooldown = 3.0  # after repeated LiveKit failures, leave it alone for this long
+    beat_timeout = (
+        15.0  # seconds without a new heartbeat before a voice agent is taken for hung
+    )
     trip_after = 2  # consecutive failures that open the breaker: a single hiccup must not cost a turn
 
     def __init__(self, gate: Gate, room: str) -> None:
@@ -24,6 +27,9 @@ class RoomAudio:
         self._failing: tuple[str, bool] | None = None
         self._down_until = 0.0
         self._failures = 0
+        self._beats: dict[
+            str, tuple[str, float]
+        ] = {}  # agent -> (last heartbeat, when it changed)
 
     async def follow(self, speaker: str | None) -> None:
         if speaker == self._speaker or self._cooling():
@@ -82,6 +88,50 @@ class RoomAudio:
             user,
             allowed,
             exc_info=not repeated,
+        )
+
+    async def tag(self, user: str, role: str) -> None:
+        """Tell LiveKit the person's role (ADR 0053). Best effort: the token already carried the role they joined with."""
+        try:
+            async with asyncio.timeout(self.call_timeout):
+                await self._gate.set_role(self._room, user, role)
+        except ParticipantGone:
+            return  # not connected to LiveKit yet: their token will carry the role
+        except Exception as error:  # noqa: BLE001 - a role label must never break the meeting
+            log.warning("could not tag %s as %s: %r", user, role, error)
+
+    def forget(self, user: str) -> None:
+        """A person came back with a new LiveKit connection, which starts without the right to publish: the
+        permission this meeting remembers giving them no longer holds, so it is given again on the next change."""
+        self._opened.discard(user)
+        if self._speaker == user:
+            self._speaker = None
+
+    async def agents(self) -> frozenset[str] | None:
+        """Voice agents that are really working: present in LiveKit and still sending their heartbeat (ADR 0054).
+
+        None means LiveKit could not be asked: keep what was known. Changes are timed on this clock, so no two
+        clocks have to agree.
+        """
+        try:
+            async with asyncio.timeout(self.call_timeout):
+                seen = await self._gate.list_agents(self._room)
+        except Exception as error:  # noqa: BLE001 - a list of guests must never break the meeting
+            log.warning("could not list the voice agents of %s: %r", self._room, error)
+            return None
+        now = time.monotonic()
+        self._beats = {
+            name: (
+                beat,
+                now
+                if beat != self._beats.get(name, ("", 0.0))[0]
+                else self._beats[name][1],
+            )
+            for name, beat in seen.items()
+            if beat
+        }
+        return frozenset(
+            n for n, (_, at) in self._beats.items() if now - at < self.beat_timeout
         )
 
     async def end(self) -> None:

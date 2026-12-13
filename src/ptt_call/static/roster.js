@@ -1,6 +1,6 @@
 // Participants as tiles and the floor queue as cards. Each list item starts with a plain text label
 // (what the tests and screen readers read); the pictures and badges come after it.
-import { $, el, who } from "./state.js";
+import { $, el, me, state, who } from "./state.js";
 import { memberActions, queueActions } from "./moderation.js";
 import { avatar, hue } from "./ui.js";
 import { signalIcon } from "./signal.js";
@@ -35,6 +35,8 @@ function roleBadge(kind, words) {  // a star, never words: gold and filled for t
   return iconBadge(`badge icon role-${kind}`, words, starIcon());
 }
 
+const isGuest = (m, u) => (m.guests || []).includes(u);
+
 function row(className, children) {
   const node = el("div", "", { className });
   node.append(...children);
@@ -45,13 +47,36 @@ function tile(m, u) {
   const code = stateOf(m, u), role = ROLE[m.roles[u]] && t(ROLE[m.roles[u]]), state = code && t(STATE[code]);
   const label = who(u) + (role ? ` (${role})` : "") + (state ? ` (${state})` : "");  // e.g. "you (main moderator) (speaking)"
   const badges = [role && roleBadge(m.roles[u], role), state && stateBadge(code, state)];
-  const art = row("art", [avatar(u), row("tags", badges.filter(Boolean)), el("span", who(u), { className: "pill" }), signalIcon(u)]);
-  const li = el("li", "", { className: "tile " + code });
+  const art = row("art", [avatar(u), row("tags", badges.filter(Boolean)), el("span", who(u), { className: "pill" }), ...(isGuest(m, u) ? [] : [signalIcon(u)])]);  // a voice agent has no connection to measure
+  const li = el("li", "", { className: "tile " + code, tabIndex: 0 });
   li.style.setProperty("--hue", hue(u));
+  li.classList.toggle("picked", u === picked);
   li.append(el("span", label, { className: "sr-only" }), art);
-  const actions = memberActions(m, u);
-  if (actions.length) li.append(row("actions", actions));
+  if (!m.board) {  // the classic view: the actions sit in the tile
+    const actions = memberActions(m, u);
+    if (actions.length) li.append(row("actions", actions));
+    return li;
+  }
+  li.onclick = () => pick(u === picked ? null : u);
+  li.onkeydown = (event) => { if (event.key === "Enter") li.onclick(); };  // never Space: that is push-to-talk
   return li;
+}
+
+// A circle shows only initials; clicking it opens a card with the full name and what a moderator can do (ADR 0046).
+let picked = null;
+function pick(user) {
+  picked = user;
+  if (state.last) renderRoster(state.last);
+}
+
+function renderPerson(m) {
+  if (!m.board || !m.members.includes(picked)) picked = null;
+  $("person").hidden = !picked;
+  if (!picked) return;
+  const role = ROLE[m.roles[picked]];
+  $("person-name").textContent = who(picked);
+  $("person-role").textContent = role ? t(role) : "";
+  $("person-actions").replaceChildren(...memberActions(m, picked));
 }
 
 function card(m, u, position) {
@@ -61,7 +86,10 @@ function card(m, u, position) {
 }
 
 export function renderRoster(m) {
-  $("members").replaceChildren(...m.members.map((u) => tile(m, u)));
+  const first = m.members.includes(me()) ? [me()] : [];  // always: you, then the voice agents, then everybody else (ADR 0052)
+  const everyone = [...first, ...(m.guests || []), ...m.members.filter((u) => u !== me())];
+  $("members").replaceChildren(...everyone.map((u) => tile(m, u)));
   $("queue-list").replaceChildren(...m.queue.map((u, i) => card(m, u, i)));
-  $("count").textContent = m.members.length;
+  $("count").textContent = everyone.length;
+  renderPerson(m);
 }

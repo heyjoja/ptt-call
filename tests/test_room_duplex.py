@@ -14,12 +14,22 @@ class Recorder:
     def __init__(self) -> None:
         self.opened: list[frozenset[str]] = []
         self.speakers: list[str | None] = []
+        self.forgotten: list[str] = []
 
     async def follow(self, speaker: str | None) -> None:
         self.speakers.append(speaker)
 
     async def open_to(self, users: frozenset[str]) -> None:
         self.opened.append(users)
+
+    def forget(self, user: str) -> None:
+        self.forgotten.append(user)
+
+    async def agents(self) -> frozenset[str] | None:
+        return frozenset()
+
+    async def tag(self, user: str, role: str) -> None:
+        return None
 
     async def end(self) -> None:
         return None
@@ -103,3 +113,13 @@ def test_someone_who_joins_while_open_may_publish_at_once() -> None:
     run(room, "ana", ON)
     asyncio.run(room.join("dan", Inbox(), 11))
     assert "dan" in rec.opened[-1]
+
+
+def test_a_join_or_a_resume_makes_the_audio_forget_what_it_gave_that_person() -> None:
+    import asyncio
+
+    room, _boxes, recorder = meeting()
+    asyncio.run(
+        room.broadcast([("joined", "ana"), ("resumed", "bob"), ("queued", "cy")], 0)
+    )
+    assert recorder.forgotten[-2:] == ["ana", "bob"]

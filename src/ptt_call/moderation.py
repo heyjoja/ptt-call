@@ -32,6 +32,7 @@ class Moderation:
             "remove": self._remove,
             "limits": self._limits,
             "duplex": self._duplex,
+            "board": self._board,
         }
 
     async def run(self, actor: str, cmd: Command, now: float) -> None:
@@ -70,6 +71,11 @@ class Moderation:
         self.room.hands.clear()  # a new mode starts with no hands up
         cleared = self.room.floor.clear() if cmd.on else []
         return [*cleared, ("duplex", actor)]
+
+    def _board(self, actor: str, cmd: Command, now: float) -> list[Event]:
+        """Show or hide the whiteboard for everybody (ADR 0047); what was drawn stays."""
+        self.room.board_on = cmd.on
+        return [("board", actor)]
 
     async def end(self, actor: str, now: float) -> None:
         """Main moderator only: tell everyone; the hub then closes the room and forgets it."""

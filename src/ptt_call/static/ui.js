@@ -36,7 +36,10 @@ export async function shareLink() {
   setTimeout(() => { button.textContent = t("share"); }, 2000);
 }
 
-const paintDate = () => { $("today").textContent = $("stage-date").textContent = new Date().toLocaleDateString(lang(), { day: "numeric", month: "long", year: "numeric" }); };
+const paintDate = () => {  // only the day and the short month ("13 Dic"): the date is small print beside the title
+  const now = new Date(), month = now.toLocaleDateString(lang(), { month: "short" }).replace(/\.$/, "");
+  $("today").textContent = $("stage-date").textContent = `${now.getDate()} ${month.charAt(0).toUpperCase()}${month.slice(1)}`;
+};
 paintDate();
 onLanguage(() => { paintDate(); setChip($("live-chip").dataset.kind); });
 $("share").onclick = shareLink;

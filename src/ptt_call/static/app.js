@@ -10,6 +10,7 @@ import "./liveness.js";
 import "./offline.js";
 import "./meeting.js";
 import "./ptt.js";
+import "./board.js";
 import { startTimer } from "./render.js";
 
 startTimer();

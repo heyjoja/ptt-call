@@ -5,6 +5,7 @@ import pytest
 from livekit import api
 
 from ptt_call.audio_config import AudioConfig, mint_token
+from ptt_call.protocol import Member
 from tests.audio_support import CFG, CREDENTIALS, NAMES, SECRET
 
 
@@ -25,7 +26,9 @@ def test_from_env_is_none_unless_all_three_are_set(
 
 
 def test_token_only_lets_the_user_listen() -> None:
-    claims = api.TokenVerifier("devkey", SECRET).verify(mint_token(CFG, "room1", "bob"))
+    claims = api.TokenVerifier("devkey", SECRET).verify(
+        mint_token(CFG, Member("room1", "bob"))
+    )
     assert claims.identity == "bob" and claims.video is not None
     grants = claims.video
     assert (grants.room_join, grants.room) == (True, "room1")
@@ -34,7 +37,9 @@ def test_token_only_lets_the_user_listen() -> None:
 
 
 def test_token_expires_in_about_an_hour() -> None:
-    payload = jwt.decode(mint_token(CFG, "r", "bob"), SECRET, algorithms=["HS256"])
+    payload = jwt.decode(
+        mint_token(CFG, Member("r", "bob")), SECRET, algorithms=["HS256"]
+    )
     assert 3500 <= payload["exp"] - payload["nbf"] <= 3700
 
 
@@ -67,3 +72,31 @@ def test_a_silly_bitrate_is_rejected_at_startup(
     monkeypatch.setenv("PTT_AUDIO_BITRATE", value)
     with pytest.raises(ValueError, match="PTT_AUDIO_BITRATE"):
         AudioConfig.from_env()
+
+
+def test_a_configured_agent_is_dispatched_by_the_token_and_none_otherwise() -> None:
+    verify = api.TokenVerifier("devkey", SECRET).verify
+    plain = verify(mint_token(CFG, Member("r", "bob"))).room_config
+    assert plain is None or not plain.agents
+    with_agent = CFG._replace(agent="Aimee")
+    claims = verify(mint_token(with_agent, Member("r", "bob")))
+    assert claims.room_config is not None
+    assert [a.agent_name for a in claims.room_config.agents] == ["Aimee"]
+
+
+def test_the_agent_name_comes_from_ptt_agent(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name, value in zip(NAMES, CREDENTIALS, strict=True):
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("PTT_AGENT", " Aimee ")
+    cfg = AudioConfig.from_env()
+    assert cfg is not None and cfg.agent == "Aimee"
+
+
+def test_the_token_carries_the_role_for_a_voice_agent_to_read() -> None:
+    verify = api.TokenVerifier("devkey", SECRET).verify
+    assert verify(mint_token(CFG, Member("r", "bob"))).attributes == {
+        "role": "participant"
+    }
+    assert verify(mint_token(CFG, Member("r", "ana"), "main")).attributes == {
+        "role": "main"
+    }

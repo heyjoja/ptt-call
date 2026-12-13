@@ -26,6 +26,9 @@ def restore_room(hub: "Hub", code: str) -> Room | None:
         return None
     room, now = build_room(hub, code, data.limits), time.monotonic()
     room.store, room.duplex = store, data.saved.duplex
+    room.board_on = (
+        data.saved.board
+    )  # shown again only if it was on when the meeting stopped (ADR 0047)
     room.sessions.adopt(data.people, now)
     room.hands.order = [user for user in data.saved.hands if user in room.members]
     room.idle_since = None if room.members else now

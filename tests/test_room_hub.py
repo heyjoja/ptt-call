@@ -2,6 +2,8 @@
 
 import asyncio
 
+import pytest
+
 from ptt_call.hub import Hub
 from tests.room_support import Inbox, broken, setup
 
@@ -21,3 +23,10 @@ def test_hub_tick_reaches_all_meetings() -> None:
     asyncio.run(room.handle("ana", "take", 0))
     asyncio.run(hub.tick(10))
     assert box.types()[-1] == "expired"
+
+
+def test_a_reserved_name_cannot_be_taken_by_a_person() -> None:
+    room, _ = setup("ana")
+    room.reserved = ("Aimee",)
+    with pytest.raises(ValueError):
+        asyncio.run(room.join("Aimee", Inbox(), 0))

@@ -1,0 +1,22 @@
+# Nothing that is secret, local state, or not needed to run the app goes into the image.
+.env
+.env.*
+!.env.example
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+.idea
+data
+agent
+tests
+docs
+design
+*.md
+ngrok.sh
+Dockerfile
+.dockerignore

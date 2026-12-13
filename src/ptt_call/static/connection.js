@@ -7,6 +7,9 @@ import { connectAudio, disconnectAudio } from "./audio.js";
 import { gotPong, probe, setBeat } from "./liveness.js";
 import { applyLevels, forgetSignals } from "./signal.js";
 import { t } from "./i18n.js";
+import { handleBoard, isBoardMessage } from "./board_net.js";
+import { resetBoard } from "./board_state.js";
+import { dropAllCursors, dropCursor } from "./cursors.js";
 import { enteredMeeting, startEntering, stopEntering } from "./entering.js";
 import { hideQuality } from "./link_quality.js";
 import { creatorToken, loadSession, saveSession, clearSession, showInUrl } from "./session.js";
@@ -44,6 +47,8 @@ function wsUrl(code, user) {
 function route(m, code, user) {
   if (m.type === "pong") return gotPong(m.id);
   if (m.type === "signal") return applyLevels(m.levels);
+  if (isBoardMessage(m)) return handleBoard(m);
+  if (m.type === "left") dropCursor(m.user);  // their mouse goes with them
   if (m.type === "audio") connectAudio(m);
   else if (m.type === "session") { setBeat(m.beat); saveSession(code, { user, resume: m.resume, grace: m.grace, beat: m.beat }); }
   else {
@@ -84,7 +89,7 @@ export function connect(rawCode, rawUser) {
   setBeat(loadSession(code)?.beat);  // a refresh keeps the period the server asked for
   const ws = (state.ws = new WebSocket(wsUrl(code, user)));
   let opened = false;
-  ws.onopen = () => { opened = true; retry.count = 0; retry.giveUpAt = 0; showInUrl(code); showView("live"); setConnected(true, t("status.connected")); probe(); enteredMeeting(); };
+  ws.onopen = () => { opened = true; resetBoard(); dropAllCursors(); retry.count = 0; retry.giveUpAt = 0; showInUrl(code); showView("live"); setConnected(true, t("status.connected")); probe(); enteredMeeting(); };
   ws.onmessage = (ev) => { if (state.ws === ws) route(JSON.parse(ev.data), code, user); };
   state.drop = () => { ws.onmessage = ws.onclose = null; ws.close(); onClose({ code: 4000 }, code, user, opened); };  // dead link: reconnect now
   ws.onclose = (ev) => state.ws === ws && onClose(ev, code, user, opened);  // an older socket's close is not news

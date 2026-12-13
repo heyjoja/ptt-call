@@ -4,6 +4,7 @@ import { onLanguage, t } from "./i18n.js";
 import { renderModeration } from "./moderation.js";
 import { renderRoster } from "./roster.js";
 import { renderStage } from "./stage.js";
+import { renderBoardMode } from "./board_mode.js";
 import { paintAvatar } from "./ui.js";
 import { syncMic, micReady, micFailed } from "./audio.js";
 import { duplexLabel, handLabel, renderDuplex } from "./duplex.js";
@@ -82,6 +83,7 @@ export function render(m) {
   renderRules(m);
   renderStage(m);
   renderDuplex(m);
+  renderBoardMode(m);
   renderRoster(m);
   paintAvatar($("me-avatar"), me()).hidden = false;
   renderPtt(m);

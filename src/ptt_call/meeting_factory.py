@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING
 from ptt_call.audio_gate import RoomAudio
 from ptt_call.room import Room
 from ptt_call.store_types import Limits
+from ptt_call.whiteboard import Whiteboard
+from ptt_call.whiteboard_store import BoardStore
 
 if TYPE_CHECKING:
     from ptt_call.hub import Hub
@@ -14,6 +16,12 @@ def build_room(hub: "Hub", code: str, limits: Limits) -> Room:
     room = Room(limits.turn, limits.claim, hub.beat_limit)
     room.grace = hub.grace
     room.signals.beat = hub.signal_every
+    if hub.data_dir:
+        room.board = Whiteboard(BoardStore.at(hub.data_dir, code))
+    if hub.audio and hub.audio.cfg.agent:
+        room.reserved = (
+            hub.audio.cfg.agent,
+        )  # listed only once it is really there (ADR 0054)
     if hub.audio:
         room.audio = RoomAudio(hub.audio.gate, code)
     return room

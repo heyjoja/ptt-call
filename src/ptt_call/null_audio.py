@@ -10,5 +10,14 @@ class NullAudio:
     async def open_to(self, users: frozenset[str]) -> None:
         return None
 
+    def forget(self, user: str) -> None:
+        return None
+
+    async def agents(self) -> frozenset[str] | None:
+        return frozenset()
+
+    async def tag(self, user: str, role: str) -> None:
+        return None
+
     async def end(self) -> None:
         return None

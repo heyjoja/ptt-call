@@ -1,6 +1,7 @@
 """One call room: a Floor plus the connected members. Transport-agnostic."""
 
 from ptt_call.audio_types import Follower
+from ptt_call.board_relay import BoardRelay
 from ptt_call.floor import Event
 from ptt_call.hands import Hands
 from ptt_call.links import Links
@@ -13,6 +14,7 @@ from ptt_call.roles import Roles
 from ptt_call.sessions import Sessions
 from ptt_call.signals import Signals
 from ptt_call.store_types import Saved, Store
+from ptt_call.whiteboard import Whiteboard
 
 FLOOR_ACTIONS = {  # what each client action calls on the floor
     "take": "take",
@@ -21,6 +23,7 @@ FLOOR_ACTIONS = {  # what each client action calls on the floor
     "cancel": "leave",
     "beat": "beat",
 }
+GUESTS_EVERY = 3.0  # seconds between looks at which voice agents are alive
 PRIVATE = {"denied", "forbidden"}  # delivered only to the user they are about
 
 
@@ -36,17 +39,31 @@ class Room:
             self.floor.slack
         )  # how good each person's link is (ADR 0032)
         self.hands = Hands()  # raised hands in open-microphone mode (ADR 0028)
+        self.board = (
+            Whiteboard()
+        )  # the shared drawing; saved when there is a data folder (ADR 0044)
+        self.relay = BoardRelay(self)
         self.mod = Moderation(self)
         self.sessions = Sessions(self)
         self.grace = 15.0  # seconds a dropped connection keeps its place (ADR 0017)
         self.audio: Follower = NullAudio()
         self.store: Store = NullStore()  # what survives a restart (ADR 0030)
+        self.reserved: tuple[
+            str, ...
+        ] = ()  # names nobody may join under: the voice agents of this meeting
+        self._guests_due = 0.0
+        self.guests: tuple[
+            str, ...
+        ] = ()  # voice agents invited to the meeting: listed, but not people (ADR 0052)
+        self.board_on = (
+            False  # the whiteboard is shown; a moderator turns it on (ADR 0047)
+        )
         self.duplex = False  # open microphones, no floor (ADR 0028)
         self.ended = False  # the main moderator ended the meeting (ADR 0014)
         self.idle_since: float | None = None  # when the last person left
 
     async def join(self, user: str, send: Send, now: float) -> None:
-        if user in self.members:
+        if user in self.members or user in self.reserved:
             raise ValueError("name already taken in this room")
         self.members[user] = send
         self.signals.heard(user, now)
@@ -60,6 +77,7 @@ class Room:
         self.hands.remove(user)
         self.links.forget(user)
         self.signals.forget(user)
+        self.relay.forget(user)
         if not self.members:
             self.idle_since = now
         await self.broadcast([("left", user), *self.floor.leave(user, now)], now)
@@ -90,7 +108,23 @@ class Room:
             await self.members.deliver(
                 list(self.members), {"type": "signal", "levels": changes}
             )
+        await self._refresh_guests(now)
         await self.broadcast(self.floor.tick(now), now)
+
+    async def _refresh_guests(self, now: float) -> None:
+        """List a voice agent only while it is really there and alive, never just because it was invited (ADR 0054)."""
+        if not self.reserved or now < self._guests_due:
+            return
+        self._guests_due = now + GUESTS_EVERY
+        alive = await self.audio.agents()
+        guests = (
+            tuple(sorted(alive & set(self.reserved)))
+            if alive is not None
+            else self.guests
+        )
+        if guests != self.guests:
+            self.guests = guests
+            await self.broadcast([("guests", "")], now)
 
     def _snapshot(self, now: float) -> Msg:
         return {
@@ -102,17 +136,32 @@ class Room:
             "roles": dict(self.roles.by_user),
             "limits": {"turn": self.floor.turn_limit, "claim": self.floor.claim_limit},
             "duplex": self.duplex,
+            "board": self.board_on,
+            "guests": list(self.guests),
         }
 
     async def broadcast(self, events: list[Event], now: float) -> None:
+        for name, user in events:
+            if name in (
+                "joined",
+                "resumed",
+            ):  # a new LiveKit connection has lost any permission it had
+                self.audio.forget(user)
         await self.audio.follow(
             self.floor.holder
         )  # permission first, then tell the clients
         await self.audio.open_to(
             frozenset(self.members) if self.duplex else frozenset()
         )
+        for name, user in events:
+            if (
+                name == "role"
+            ):  # a voice agent reads each person's role from LiveKit (ADR 0053)
+                await self.audio.tag(user, self.roles.by_user.get(user, "participant"))
         if events:
-            saved = Saved(self.duplex, self.ended, tuple(self.hands.order))
+            saved = Saved(
+                self.duplex, self.ended, tuple(self.hands.order), self.board_on
+            )
             self.store.record(events, saved, self.roles.by_user)
         for name, user in events:
             msg = {"type": name, "user": user, **self._snapshot(now)}

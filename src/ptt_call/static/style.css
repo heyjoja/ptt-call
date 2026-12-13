@@ -41,7 +41,9 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--blue-soft);
 h1 { font-size: 28px; font-weight: 600; line-height: 1.25; }
 h2 { font-size: 20px; font-weight: 600; }
 h3 { font-size: 15px; font-weight: 600; }
-.meta { color: var(--muted); display: flex; gap: 16px; align-items: center; margin-top: 4px; }
+.meta { color: var(--muted); display: flex; gap: 10px; align-items: center; margin-top: 0; font-size: 11px; }  /* small print beside the title (ADR 0051) */
+.meta .chip { font-size: 11px; gap: 4px; }
+.top > div { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
 .hint { color: var(--muted); font-size: 13px; }
 .side h2, .side .hint { text-align: center; }
 .side h2 { font-size: 26px; }

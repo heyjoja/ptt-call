@@ -112,3 +112,4 @@ class Hub:
         self._failing.discard(code)
         await room.audio.end()
         room.store.close()
+        room.board.close()

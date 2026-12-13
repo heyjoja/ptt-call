@@ -64,3 +64,35 @@ def test_a_failing_livekit_stops_the_round_instead_of_trying_everyone() -> None:
     gate.fail = True
     open_to(RoomAudio(gate, "r1"), {"ana", "bob", "cy", "dan"})
     assert gate.attempts == 2  # the breaker opens after two failures
+
+
+def test_someone_who_comes_back_with_a_new_livekit_connection_is_given_the_right_again() -> (
+    None
+):
+    import asyncio
+
+    from ptt_call.audio_gate import RoomAudio
+    from tests.audio_support import FakeGate
+
+    gate = FakeGate()
+    audio = RoomAudio(gate, "r1")
+    asyncio.run(audio.open_to(frozenset({"ana"})))
+    asyncio.run(audio.open_to(frozenset({"ana"})))  # nothing new: no second call
+    assert gate.calls == [("r1", "ana", True)]
+    audio.forget("ana")  # she reloaded the page: her new connection cannot publish yet
+    asyncio.run(audio.open_to(frozenset({"ana"})))
+    assert gate.calls == [("r1", "ana", True), ("r1", "ana", True)]
+
+
+def test_a_speaker_who_reconnects_gets_the_floor_permission_again() -> None:
+    import asyncio
+
+    from ptt_call.audio_gate import RoomAudio
+    from tests.audio_support import FakeGate
+
+    gate = FakeGate()
+    audio = RoomAudio(gate, "r1")
+    asyncio.run(audio.follow("ana"))
+    audio.forget("ana")
+    asyncio.run(audio.follow("ana"))
+    assert gate.calls.count(("r1", "ana", True)) == 2

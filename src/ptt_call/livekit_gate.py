@@ -33,6 +33,34 @@ class LiveKitGate:
                 raise ParticipantGone(identity) from error
             raise
 
+    async def set_role(self, room: str, identity: str, role: str) -> None:
+        """Put the person's meeting role on their LiveKit participant, where a voice agent can read it (ADR 0053)."""
+        request = api.UpdateParticipantRequest(
+            room=room, identity=identity, attributes={"role": role}
+        )
+        try:
+            await self._client().room.update_participant(request)
+        except api.ServerError as error:
+            if error.code == "not_found":
+                raise ParticipantGone(identity) from error
+            raise
+
+    async def list_agents(self, room: str) -> dict[str, str]:
+        """The voice agents in the room: their name -> the heartbeat they last published ('' if none yet)."""
+        try:
+            listed = await self._client().room.list_participants(
+                api.ListParticipantsRequest(room=room)
+            )
+        except api.ServerError as error:
+            if error.code == "not_found":
+                return {}  # no room yet, so no agent
+            raise
+        return {
+            p.attributes.get("lk.agent_name", ""): p.attributes.get("ptt.beat", "")
+            for p in listed.participants
+            if p.kind == api.ParticipantInfo.Kind.AGENT
+        }
+
     async def delete_room(self, room: str) -> None:
         try:
             await self._client().room.delete_room(api.DeleteRoomRequest(room=room))

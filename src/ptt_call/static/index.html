@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="/static/components.css">
 <link rel="stylesheet" href="/static/mobile.css">
 <link rel="stylesheet" href="/static/compact.css">
+<link rel="stylesheet" href="/static/board.css">
 </head>
 <body data-view="lobby">
 <div id="entering" class="entering" hidden role="status" aria-live="polite">
@@ -60,9 +61,10 @@
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Meeting sections" data-i18n-attr="aria-label:tabs.label">
-      <button type="button" role="tab" class="tab" data-tab="meeting" data-i18n="tab.meeting">Meeting</button>
-      <button type="button" role="tab" class="tab" data-tab="queue"><span id="queue-tab" data-i18n="queue.floor.title">Floor queue</span> <span id="queue-count" class="count-pill"></span></button>
-      <button type="button" role="tab" class="tab" data-tab="rules" data-i18n="tab.rules">Rules</button>
+      <button type="button" role="tab" class="tab" data-tab="meeting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="tab-text" data-i18n="tab.meeting">Meeting</span></button>
+      <button type="button" role="tab" class="tab" data-tab="board"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21l4-4 4 4"/><path d="M7 12l3-3 3 2 3-3"/></svg><span class="tab-text" data-i18n="tab.board">Board</span></button>
+      <button type="button" role="tab" class="tab" data-tab="queue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span id="queue-tab" class="tab-text" data-i18n="queue.floor.title">Floor queue</span> <span id="queue-count" class="count-pill"></span></button>
+      <button type="button" role="tab" class="tab" data-tab="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span class="tab-text" data-i18n="tab.rules">Rules</span></button>
     </nav>
 
     <p id="status" role="status" class="notice"></p>
@@ -108,16 +110,36 @@
           <span id="timer" class="chip stage-timer"></span>
         </div>
       </div>
+    <section class="board" id="board" aria-label="Whiteboard" data-i18n-attr="aria-label:board.label">
+    <div class="board-tools" role="toolbar" aria-label="Drawing tools" data-i18n-attr="aria-label:board.tools">
+      <button type="button" id="tool-pen" class="tool" aria-pressed="true" data-i18n-attr="aria-label:board.pen,title:board.pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      <button type="button" id="tool-eraser" class="tool" aria-pressed="false" data-i18n-attr="aria-label:board.eraser,title:board.eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></button>
+      <button type="button" id="tool-undo" class="tool" data-i18n-attr="aria-label:board.undo,title:board.undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+      <span id="board-colors" class="swatches"></span>
+      <span id="board-widths" class="swatches"></span>
+    </div>
+    <div class="board-area">
+      <div class="board-wrap">
+        <button type="button" id="board-full" class="expand" aria-pressed="false" aria-label="Full screen" title="Full screen" data-i18n-attr="aria-label:board.expand,title:board.expand"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/><path class="out" d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg></button>
+        <canvas id="board-canvas" width="1600" height="900"></canvas>
+        <div id="cursors" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
     </section>
+
 
     <section class="roster">
       <h2><span data-i18n="roster.title">Participants</span> <span class="count-pill" id="count">0</span></h2>
-      <ul id="members" class="tiles"></ul>
+      <ul id="members" class="tiles dots"></ul>
     </section>
 
     </div>
 
     <div class="controls">
+      <button id="board-toggle" type="button" hidden aria-pressed="false" aria-label="Show the whiteboard" title="Show the whiteboard" data-i18n-attr="aria-label:board.open,title:board.open">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21l4-4 4 4"/><path d="M7 12l3-3 3 2 3-3"/></svg>
+      </button>
       <button id="queue" type="button" disabled aria-label="Request the floor" title="Request the floor" data-i18n-attr="aria-label:hand.request,title:hand.request">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
       </button>
@@ -133,6 +155,11 @@
     <button type="button" id="side-toggle" class="side-toggle" aria-expanded="true" aria-controls="side" data-i18n-attr="aria-label:side.hide,title:side.hide">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
       </button>
+    <div class="card person" id="person" hidden>
+      <h3 id="person-name"></h3>
+      <small id="person-role"></small>
+      <div id="person-actions" class="actions"></div>
+    </div>
     <section class="tab-queue">
       <h2 id="queue-title" data-i18n="queue.floor.title">Floor queue</h2>
       <p class="hint" id="queue-hint" data-i18n="queue.floor.hint">People waiting to talk, in order. Moderators can reorder them.</p>

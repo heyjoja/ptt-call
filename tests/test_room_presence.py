@@ -21,6 +21,8 @@ def test_join_sends_snapshot_with_members() -> None:
             "roles": {},
             "limits": {"turn": 60, "claim": 7.0},
             "duplex": False,
+            "board": False,
+            "guests": [],
         }
     ]
 

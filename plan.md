@@ -155,5 +155,8 @@ never by the tests. The plan had phone work at P3; it moves up.
 - **P1 — data (ADR 0030):** retention and deletion of `data/` (it grows and holds names), encryption at rest if used for health (`doctor.md`), a backup story.
 - **P2 — production:** still no CI, container, health check or logs (milestone 6); `ngrok.sh` is development only.
 
+## Whiteboard (ADR 0044-0046, built 2026-12-13)
+The middle of the page is a shared whiteboard (pen, eraser, undo, mice with names), saved per meeting in `data/<code>/whiteboard.sqlite`; the people are circles in the right panel. The server is the single writer and fans out over the existing WebSocket; `sqlite-sync` and `sqlite-js` were rejected (ADR 0045). **Not built:** shapes, text, notes, pan/zoom, moderator "clear all", export, offline drawing. **Not verified:** a real phone (touch drawing, the Board tab), many people drawing at once, board size on a slow link.
+
 ## Out of scope (for now)
 Video, screen sharing, chat, recording, accounts beyond a meeting join token.

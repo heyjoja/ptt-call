@@ -197,3 +197,37 @@ def test_every_file_of_a_meeting_is_private_including_the_write_ahead_log(
         "chat.sqlite-shm",
     }
     assert all(f.stat().st_mode & 0o077 == 0 for f in files)
+
+
+def test_whether_the_board_is_shown_is_saved_with_the_meeting(tmp_path: Path) -> None:
+    store = fresh(tmp_path)
+    assert store.load().saved.board is False
+    store.record([("board", "ana")], Saved(False, False, (), True), {})
+    again = reopen(tmp_path)
+    assert again is not None and again.load().saved.board is True
+
+
+def test_a_meeting_saved_before_the_board_existed_opens_with_it_hidden(
+    tmp_path: Path,
+) -> None:
+    folder = tmp_path / "old"
+    folder.mkdir()
+    conn = sqlite3.connect(folder / "chat.sqlite")
+    conn.executescript(
+        """CREATE TABLE meeting (id INTEGER PRIMARY KEY CHECK (id = 1), code TEXT NOT NULL, created_at TEXT NOT NULL,
+        turn_limit REAL NOT NULL, claim_limit REAL NOT NULL, creator_hash TEXT NOT NULL,
+        duplex INTEGER NOT NULL DEFAULT 0, ended INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE participants (user TEXT PRIMARY KEY, role TEXT NOT NULL DEFAULT 'participant', session_hash TEXT UNIQUE,
+        first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, connected INTEGER NOT NULL DEFAULT 0, joins INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE queue (kind TEXT NOT NULL, position INTEGER NOT NULL, user TEXT NOT NULL, PRIMARY KEY (kind, position));
+        INSERT INTO meeting VALUES (1, 'old', 'now', 60, 7, 'h', 0, 0);"""
+    )
+    conn.commit()
+    conn.close()
+    store = reopen(tmp_path, "old")
+    assert store is not None and store.load().saved.board is False
+    store.record(
+        [("board", "ana")], Saved(False, False, (), True), {}
+    )  # and the new column works
+    again = reopen(tmp_path, "old")
+    assert again is not None and again.load().saved.board is True

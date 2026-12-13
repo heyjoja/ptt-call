@@ -29,6 +29,7 @@ class Saved(NamedTuple):
     duplex: bool
     ended: bool
     hands: tuple[str, ...]
+    board: bool = False  # the whiteboard is shown (ADR 0047)
 
 
 class Person(NamedTuple):

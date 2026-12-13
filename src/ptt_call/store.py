@@ -48,11 +48,22 @@ class MeetingStore(People):
             path = folder_for(root, code) / FILE
         except ValueError:
             return None
-        return cls(connect(path)) if path.is_file() else None
+        if not path.is_file():
+            return None
+        conn = connect(path)
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(meeting)")}
+        if (
+            "board" not in columns
+        ):  # a meeting saved before the board existed: it was off
+            with conn:
+                conn.execute(
+                    "ALTER TABLE meeting ADD COLUMN board INTEGER NOT NULL DEFAULT 0"
+                )
+        return cls(conn)
 
     def load(self) -> Restored:
-        turn, claim, creator, duplex, ended = self._conn.execute(
-            "SELECT turn_limit, claim_limit, creator_hash, duplex, ended FROM meeting"
+        turn, claim, creator, duplex, ended, board = self._conn.execute(
+            "SELECT turn_limit, claim_limit, creator_hash, duplex, ended, board FROM meeting"
         ).fetchone()
         hands = self._conn.execute(
             "SELECT user FROM queue WHERE kind = 'hands' ORDER BY position"
@@ -63,7 +74,9 @@ class MeetingStore(People):
         return Restored(
             Limits(turn, claim),
             creator,
-            Saved(bool(duplex), bool(ended), tuple(row[0] for row in hands)),
+            Saved(
+                bool(duplex), bool(ended), tuple(row[0] for row in hands), bool(board)
+            ),
             tuple(Person(user, role, bool(on)) for user, role, on in people),
         )
 
@@ -91,7 +104,8 @@ class MeetingStore(People):
 
     def _save(self, saved: Saved) -> None:
         self._conn.execute(
-            "UPDATE meeting SET duplex = ?, ended = ?", (saved.duplex, saved.ended)
+            "UPDATE meeting SET duplex = ?, ended = ?, board = ?",
+            (saved.duplex, saved.ended, saved.board),
         )
         self._conn.execute("DELETE FROM queue WHERE kind = 'hands'")
         self._conn.executemany(
