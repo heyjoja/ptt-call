@@ -52,21 +52,14 @@ def test_the_queue_tab_counts_the_people_waiting(duo: Duo) -> None:
     )
 
 
-def test_the_header_is_one_row_with_live_and_share_and_the_date_moves_to_the_stage(
-    duo: Duo,
-) -> None:
+def test_the_header_is_one_row_with_the_title_the_date_live_and_share(duo: Duo) -> None:
+    """Aura, the date, Live and the link quality share one line with the share button (ADR 0051)."""
     _, bob = duo
-    assert not bob.page.is_visible("h1") and not bob.page.is_visible("#today")
-    chip, share = bob.page.evaluate(BOX, "#live-chip"), bob.page.evaluate(BOX, "#share")
-    assert abs((chip[1] + chip[3] / 2) - (share[1] + share[3] / 2)) < 6  # same row
-    date, face = (
-        bob.page.evaluate(BOX, "#stage-date"),
-        bob.page.evaluate(BOX, "#stage-avatar"),
-    )
-    assert bob.page.inner_text("#stage-date") == bob.page.inner_text("#today") != ""
-    assert (
-        abs((date[0] + date[2] / 2) - (face[0] + face[2] / 2)) < 6
-    )  # centered where the spotlight is
+    assert bob.page.is_visible("h1") and bob.page.is_visible("#today")
+    row = [bob.page.evaluate(BOX, s) for s in ("h1", "#today", "#live-chip", "#share")]
+    centres = [(r[1] + r[3] / 2) for r in row]  # top and bottom of each box
+    assert max(centres) - min(centres) < 12  # the same row
+    assert bob.page.inner_text("#today") == bob.page.inner_text("#stage-date") != ""
 
 
 def test_the_desktop_keeps_its_title_and_has_no_tabs(duo: Duo) -> None:

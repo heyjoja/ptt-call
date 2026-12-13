@@ -204,15 +204,18 @@ def test_the_address_can_ask_for_a_language(browser: Browser, base_url: str) -> 
 def test_the_date_is_written_in_the_chosen_language(
     browser: Browser, base_url: str
 ) -> None:
+    """Only the day and the short month, as in "13 Dic" (ADR 0051)."""
     ana = person(browser, "es-ES")
     ana.join(base_url)
-    month = ana.page.evaluate("new Date().toLocaleDateString('es', { month: 'long' })")
-    assert month in ana.page.inner_text("#stage-date")
-    choose(ana.page, "en")
-    month_en = ana.page.evaluate(
-        "new Date().toLocaleDateString('en', { month: 'long' })"
+    short = (
+        "new Date().toLocaleDateString('%s', { month: 'short' }).replace(/\\.$/, '')"
     )
-    assert month_en in ana.page.inner_text("#stage-date")
+    month = ana.page.evaluate(short % "es")
+    assert month.lower() in ana.page.inner_text("#stage-date").lower()
+    choose(ana.page, "en")
+    month_en = ana.page.evaluate(short % "en")
+    assert month_en.lower() in ana.page.inner_text("#stage-date").lower()
+    assert "20" not in ana.page.inner_text("#stage-date")  # no year
     ana.context.close()
 
 

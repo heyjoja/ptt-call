@@ -10,7 +10,8 @@ from tests.e2e.helpers import Client
 pytestmark = pytest.mark.e2e
 MANY = "(n) => { const list = document.getElementById('members'); for (let i = 0; i < n; i++) list.append(list.firstElementChild.cloneNode(true)); }"
 BOX = "(s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }"
-SCROLLERS = "[...document.querySelectorAll('.main-scroll *')].filter((e) => ['auto', 'scroll'].includes(getComputedStyle(e).overflowY) || ['auto', 'scroll'].includes(getComputedStyle(e).overflowX)).length"
+# The drawing tools scroll sideways on purpose (ADR 0044), so they are not counted.
+SCROLLERS = "[...document.querySelectorAll('.main-scroll *')].filter((e) => !e.classList.contains('board-tools') &&  (['auto', 'scroll'].includes(getComputedStyle(e).overflowY) || ['auto', 'scroll'].includes(getComputedStyle(e).overflowX))).length"
 OVERLAPS = """(selectors) => {
   const boxes = selectors.flatMap((s) => [...document.querySelectorAll(s)]).map((e) => [e.id || e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && r.height > 0);
   const hits = [];
