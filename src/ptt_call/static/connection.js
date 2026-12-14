@@ -1,5 +1,7 @@
 // The WebSocket to the meeting: connecting, and coming back by itself after a drop (ADR 0017).
 import { gotSnapshot } from "./snapshot.js";
+import { gotYou } from "./poll.js";
+import { gotNotes, gotSaved } from "./notes.js";
 import { $, state } from "./state.js";
 import { render } from "./render.js";
 import { setChip, showNotice, showView } from "./ui.js";
@@ -47,6 +49,9 @@ function wsUrl(code, user) {
 
 function route(m, code, user) {
   if (m.type === "snapshot") return gotSnapshot(m);
+  if (m.type === "poll_you") return gotYou(m);
+  if (m.type === "notes") return gotNotes(m);
+  if (m.type === "notes_saved") return gotSaved(m);
   if (m.type === "pong") return gotPong(m.id);
   if (m.type === "signal") return applyLevels(m.levels);
   if (isBoardMessage(m)) return handleBoard(m);

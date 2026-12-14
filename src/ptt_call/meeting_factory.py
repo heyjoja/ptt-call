@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from ptt_call.audio_gate import RoomAudio
+from ptt_call.polls import Polls
 from ptt_call.room import Room
 from ptt_call.snapshots import Snapshots
 from ptt_call.store_types import Limits
@@ -17,6 +18,7 @@ def build_room(hub: "Hub", code: str, limits: Limits) -> Room:
     room = Room(limits.turn, limits.claim, hub.beat_limit)
     room.grace = hub.grace
     room.signals.beat = hub.signal_every
+    room.polls = Polls(salt=code)
     if hub.data_dir:
         room.board = Whiteboard(BoardStore.at(hub.data_dir, code))
         room.snapshots = Snapshots(hub.data_dir / code / "snapshots")

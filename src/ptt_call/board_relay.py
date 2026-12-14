@@ -48,7 +48,13 @@ class BoardRelay:
         await self._room.members.deliver(others, msg)
 
     async def _stroke(self, user: str, data: dict[str, Any]) -> None:
-        draft = Draft(data["color"], data["width"], tuple(data["points"]))
+        draft = Draft(
+            data["color"],
+            data["width"],
+            tuple(data["points"]),
+            data.get("kind", 0),
+            data.get("words", ""),
+        )
         stroke = self._room.board.add(user, draft)
         if stroke is None:
             await self._room.members.deliver([user], {"type": "wb_full"})

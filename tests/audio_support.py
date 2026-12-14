@@ -20,6 +20,9 @@ class FakeGate:
         self.agents: dict[str, str] = {}  # what list_agents answers
         self.invoked: list[tuple[str, str, str]] = []  # (room, agent, command)
         self.stopped: list[str] = []
+        self.screens: list[
+            tuple[str, str, bool]
+        ] = []  # (room, person, may they speak) whose screen was stopped
         self.attempts = 0  # every call, successful or not
         self.fail = False  # LiveKit is down
         self.hang = False  # LiveKit does not answer
@@ -45,6 +48,10 @@ class FakeGate:
     async def invoke_agent(self, room: str, name: str, command: str) -> None:
         await self._behave()
         self.invoked.append((room, name, command))
+
+    async def stop_screen(self, room: str, identity: str, may_speak: bool) -> None:
+        await self._behave()
+        self.screens.append((room, identity, may_speak))
 
     async def stop_agents(self, room: str) -> None:
         await self._behave()

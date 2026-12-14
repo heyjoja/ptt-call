@@ -35,8 +35,9 @@ def test_token_lets_the_user_listen_and_show_the_camera_but_not_speak() -> None:
     assert grants.can_subscribe is True
     assert grants.can_publish is True and grants.can_publish_data is False
     assert grants.can_publish_sources == [
-        "camera"
-    ]  # the floor grants the microphone (ADR 0061)
+        "camera",
+        "screen_share",
+    ]  # the floor grants the microphone (ADR 0061, 0069)
 
 
 def test_token_expires_in_about_an_hour() -> None:

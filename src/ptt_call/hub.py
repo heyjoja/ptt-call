@@ -7,6 +7,8 @@ from pathlib import Path
 
 from ptt_call.livekit_gate import Audio
 from ptt_call.meeting_factory import build_room
+from ptt_call.notes import Notes
+from ptt_call.polls import Polls
 from ptt_call.restore import restore_room
 from ptt_call.room import Room
 from ptt_call.store import MeetingStore
@@ -62,9 +64,11 @@ class Hub:
         )
         self.creators[code] = digest(token)
         if self.data_dir:
-            room.store = MeetingStore.create(
+            room.store = store = MeetingStore.create(
                 self.data_dir, NewMeeting(code, limits, digest(token))
             )
+            room.polls = Polls(store.poll_store(), salt=code)
+            room.notes = Notes(store.notes_store())
         return code, token
 
     def get(self, code: str) -> Room | None:

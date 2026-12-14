@@ -9,13 +9,16 @@ import { unwatch, unwatchAll, watch } from "./speaking.js";
 import { watchPlayback } from "./unlock.js";
 import { listenForAimee } from "./aimee.js";
 import { watchCamera } from "./camera.js";
+import { watchScreens } from "./share.js";
+import { watchSaver } from "./saver.js";
+import { stopLevel, trackLevel } from "./mic_level.js";
 
 const players = new Map();  // track sid -> { el, track } for every speaker we hear
-const SETTLE_MS = 300;  // once the mic is published, let the listeners' side catch up before saying "speak now"
-const MIC_ATTEMPTS = 40;  // x 200 ms: how long to keep trying while the server's publish permission is on its way
+const SETTLE_MS = 160;  // once the mic is published, let the listeners' side catch up before saying "speak now" (ADR 0019 had 300; ADR 0078)
+const GIVE_UP_MS = 8000;  // how long to keep trying while the server's publish permission is on its way
+const WARM_MS = 3000;  // after a turn the microphone device stays open this long, for a quick next turn
+const CAPTURE = { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 let room = null, active = false, wanted = false, readyAt = 0, failed = false;
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let describe = () => t("audio.state.notConfigured");  // what the status line says, as a function so it follows the language
 const show = (fn) => { describe = fn; $("audio-status").textContent = t("audio.line", { state: describe() }); };
@@ -66,8 +69,11 @@ export async function connectAudio({ url, token, bitrate = 16000 }) {
   room.on(RoomEvent.TrackSubscribed, onSubscribed);
   room.on(RoomEvent.TrackUnsubscribed, onUnsubscribed);
   watchPlayback(room, RoomEvent.AudioPlaybackStatusChanged);
+  room.on(RoomEvent.ParticipantPermissionsChanged, (_before, person) => { if (person.isLocal) wake?.(); });  // the floor's publish right has arrived: no more waiting
   room.on(RoomEvent.Disconnected, () => show(() => t("audio.state.disconnected")));
   watchCamera(room, RoomEvent);
+  watchScreens(room, RoomEvent);
+  watchSaver(room, RoomEvent);
   try {
     await room.connect(url, token);
     renderAudio();
@@ -80,26 +86,70 @@ export async function connectAudio({ url, token, bitrate = 16000 }) {
 export function disconnectAudio() {
   unwatchAll();
   listenForAimee(false);
+  track?.stop(); track = null;
+  stopLevel();
   if (room) room.disconnect();
   room = null; active = wanted = false;
   players.clear();
 }
 
-// Called with true while the server says we hold the floor, false otherwise.
 // True once a speaker can start talking and be heard: the mic is published and the listeners had a moment.
 export const micReady = () => !room || (active && Date.now() >= readyAt);
 export const micFailed = () => failed;
+
+// The microphone of the turn. The device is opened when the button is pressed, while the server is still answering, and kept open a few
+// seconds after the turn; the track is published the moment the server's permission arrives, and unpublished when the turn ends.
+let track = null, opening = null, cooling = 0, wake = null;
+
+const alive = () => track?.mediaStreamTrack.readyState === "live";
+
+function open() {
+  clearTimeout(cooling);
+  if (alive()) return Promise.resolve(track);
+  opening ||= window.LivekitClient.createLocalAudioTrack(CAPTURE).then((made) => { track = made; return made; }).finally(() => { opening = null; });
+  return opening;
+}
+
+function cool() {  // the device is let go a few seconds after it was last needed
+  clearTimeout(cooling);
+  cooling = setTimeout(() => { track?.stop(); track = null; }, WARM_MS);
+}
+
+export function warmMic() {  // called as the button goes down: the device opens while the server is still answering
+  if (room && !active) open().then(cool, () => {});
+}
+
+const waitPermission = () => new Promise((resolve) => { wake = resolve; setTimeout(resolve, 100); });  // the event, or a short look again
+
+async function startMic() {
+  const source = window.LivekitClient.Track.Source.Microphone;
+  const mine = await open();
+  for (const end = Date.now() + GIVE_UP_MS; wanted && Date.now() < end; ) {
+    try { await room.localParticipant.publishTrack(mine, { source }); return true; }
+    catch { await waitPermission(); }  // the publish permission may still be on its way from the server
+  }
+  return false;
+}
+
+async function stopMic() {
+  const source = window.LivekitClient.Track.Source.Microphone;
+  const published = room.localParticipant.getTrackPublication(source)?.track;
+  if (published) await room.localParticipant.unpublishTrack(published, false).catch(() => {});  // the device stays open for the next turn
+  cool();
+}
 
 // Called with true while the server says we hold the floor, false otherwise.
 export async function syncMic(want) {
   wanted = want;
   if (!room || active === want) return;
   failed = false;
-  for (let attempt = 0; attempt < MIC_ATTEMPTS && wanted === want; attempt++) {
-    try { await room.localParticipant.setMicrophoneEnabled(want); active = want; if (want) micAllowed(); watchOwnMic(want); listenForAimee(want); break; }
-    catch { await sleep(200); }  // the publish permission may still be on its way from the server
-  }
+  try {
+    if (want) active = await startMic(); else { await stopMic(); active = false; }
+  } catch { active = false; }
+  if (want && active) { micAllowed(); watchOwnMic(true); listenForAimee(true); trackLevel(track.mediaStream); }
+  if (!want) { watchOwnMic(false); listenForAimee(false); stopLevel(); }
   failed = want && !active && wanted === want;  // gave up while still wanted
+  if (failed) cool();
   if (active && want) announceWhenReady();
   renderAudio();
   state.refresh();

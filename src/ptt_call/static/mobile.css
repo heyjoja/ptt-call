@@ -41,20 +41,20 @@
   /* Board off (the classic page): meeting, floor queue and rules. */
   body[data-view="live"]:not([data-board="on"])[data-tab="meeting"] .side,
   body[data-view="live"]:not([data-board="on"])[data-tab="queue"] .side .rules, body[data-view="live"]:not([data-board="on"])[data-tab="rules"] .side .tab-queue,
-  body[data-view="live"]:not([data-board="on"]):not([data-tab="meeting"]) .stage, body[data-view="live"]:not([data-board="on"]):not([data-tab="meeting"]) .roster { display: none; }
+  body[data-view="live"]:not([data-board="on"]):not([data-tab="meeting"]):not([data-tab="screen"]):not([data-tab="poll"]):not([data-tab="notes"]) .stage, body[data-view="live"]:not([data-board="on"]):not([data-tab="meeting"]) .roster { display: none; }
   /* Board on, four tabs: the board alone; the speaker with the people; the floor queue; the rules (ADR 0046, 0047). */
   body[data-view="live"][data-board="on"][data-tab="board"] .side, body[data-view="live"][data-board="on"]:not([data-tab="board"]) .board,
   body[data-view="live"][data-board="on"][data-tab="meeting"] .side :is(.tab-queue, .rules),
   body[data-view="live"][data-board="on"][data-tab="queue"] .side .rules, body[data-view="live"][data-board="on"][data-tab="rules"] .side .tab-queue,
-  body[data-view="live"][data-board="on"]:is([data-tab="queue"], [data-tab="rules"]) .side :is(.roster, .person),
-  body[data-view="live"][data-board="on"]:is([data-tab="queue"], [data-tab="rules"]) .stage { display: none; }
+  body[data-view="live"][data-board="on"]:is([data-tab="queue"], [data-tab="rules"], [data-tab="notes"]) .side :is(.roster, .person),
+  body[data-view="live"][data-board="on"]:is([data-tab="queue"], [data-tab="rules"], [data-tab="notes"]) .stage { display: none; }
 
   .side-toggle, body[data-side] #side-open { display: none !important; }
   .main-scroll { padding-bottom: 0; }  /* the phone keeps a free strip under the page for the bar instead */
   body[data-view="live"] .app { padding-bottom: calc(var(--bar-h, 72px) + 20px + env(safe-area-inset-bottom)); }
   body[data-view="live"] .controls { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 0 12px; gap: 8px; flex-wrap: wrap; }
   .controls > button { flex: 1 1 0; }
-  #queue, #speaker, #board-toggle, #aimee-ask, #camera, #snapshot { flex: 0 0 52px; width: 52px; height: 52px; }
+  #queue, #speaker, #board-toggle, #aimee-ask, #poll-open, #camera, #blur, #share-screen, #snapshot { flex: 0 0 52px; width: 52px; height: 52px; }
   #ptt { flex: 1.7 1 0; min-width: 0; height: 52px; padding: 0 12px; gap: 8px; font-size: 14px; line-height: 1.2; text-align: center; }
   .rail .end { width: 34px; height: 34px; }
   .rail .lang-button { flex-direction: row; width: auto; height: 34px; padding: 0 10px; gap: 6px; }

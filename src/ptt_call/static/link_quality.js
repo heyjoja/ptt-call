@@ -22,4 +22,6 @@ export function showQuality(rtt) {
 
 onLanguage(() => last !== null && showQuality(last));
 
+export const weakLink = () => last !== null && last >= LEVELS[1][0];  // slower than "fair" (ADR 0077)
+
 export const hideQuality = () => { last = null; $("link-quality").hidden = true; };

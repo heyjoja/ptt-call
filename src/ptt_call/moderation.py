@@ -14,7 +14,7 @@ Power = Callable[[str, "Command", float], list[Event]]
 
 
 class Command(NamedTuple):
-    name: str  # cut | give | move | remove | limits
+    name: str  # cut | give | move | remove | limits | stop_screen
     target: str = ""
     position: int = 0  # not `index`: that would shadow tuple.index
     turn: float | None = None
@@ -38,9 +38,21 @@ class Moderation:
     async def run(self, actor: str, cmd: Command, now: float) -> None:
         if not self.room.roles.is_moderator(actor):
             events = [("forbidden", actor)]
+        elif cmd.name == "stop_screen":
+            events = await self._stop_screen(cmd.target)
         else:
             events = self._powers[cmd.name](actor, cmd, now)
         await self.room.broadcast(events, now)
+
+    async def _stop_screen(self, target: str) -> list[Event]:
+        """End a person's shared screen (ADR 0070); they are told so."""
+        if target not in self.room.members:
+            return []
+        return (
+            [("screen_stopped", target)]
+            if await self.room.audio.stop_screen(target)
+            else []
+        )
 
     def _cut(self, actor: str, cmd: Command, now: float) -> list[Event]:
         return self.room.floor.cut(now)

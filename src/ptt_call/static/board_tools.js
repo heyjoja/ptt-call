@@ -1,7 +1,8 @@
-// The board's toolbar: pen, eraser, undo, colours and line widths (ADR 0044).
+// The board's toolbar: pen, shapes, text, eraser, undo, export, colours and line widths (ADR 0044, 0068).
 import { $, el, send } from "./state.js";
 import { PALETTE, WIDTHS, board } from "./board_state.js";
 import { onLanguage, t } from "./i18n.js";
+import { exportBoard } from "./board_export.js";
 
 const WIDTH_WORDS = ["board.thin", "board.medium", "board.thick"];
 
@@ -20,7 +21,7 @@ function swatch(label, pressed, style) {
 function drawSwatches() {
   $("board-colors").replaceChildren(...PALETTE.map((hex, i) => {
     const button = swatch(t("board.color", { n: i + 1 }), i === board.color, `--c: ${hex}`);
-    button.onclick = () => { board.color = i; board.tool = "pen"; choose("board-colors", i); setTool("pen"); };
+    button.onclick = () => { board.color = i; choose("board-colors", i); if (board.tool === "eraser") setTool("pen"); };  // a colour is for drawing, whatever is being drawn
     return button;
   }));
   $("board-widths").replaceChildren(...WIDTHS.map((px, i) => {
@@ -31,14 +32,15 @@ function drawSwatches() {
   }));
 }
 
+const TOOLS = ["pen", "line", "rect", "square", "circle", "text", "eraser"];
+
 function setTool(tool) {
   board.tool = tool;
-  $("tool-pen").setAttribute("aria-pressed", String(tool === "pen"));
-  $("tool-eraser").setAttribute("aria-pressed", String(tool === "eraser"));
+  TOOLS.forEach((name) => $(`tool-${name}`).setAttribute("aria-pressed", String(name === tool)));
 }
 
-$("tool-pen").onclick = () => setTool("pen");
-$("tool-eraser").onclick = () => setTool("eraser");
+TOOLS.forEach((name) => { $(`tool-${name}`).onclick = () => setTool(name); });
 $("tool-undo").onclick = () => send("wb_undo");
+$("tool-export").onclick = exportBoard;
 drawSwatches();
 onLanguage(drawSwatches);

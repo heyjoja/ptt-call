@@ -7,6 +7,7 @@ import { signalIcon } from "./signal.js";
 import { t } from "./i18n.js";
 import { handIcon, starIcon } from "./icons.js";
 import { videoOf } from "./camera.js";
+import { screenOf } from "./share.js";
 
 const ROLE = { main: "role.main", moderator: "role.moderator" };
 const STATE = { speaking: "state.speaking", pending: "state.pending", hand: "state.hand", waiting: "state.waiting" };
@@ -40,6 +41,12 @@ const spotlight = (m, u) => !m.board && m.members.length === 2 && m.members.incl
 
 const placeSpotlight = (m) => { document.body.dataset.spotlight = m.members.some((u) => spotlight(m, u)) ? "on" : "off"; };
 
+function placeCards() {  // how tall the cards at the bottom left are, so a poll can end above them instead of under them (ADR 0073)
+  const tiles = [...document.querySelectorAll(".main-scroll .roster .tile:not(.spot)")];
+  document.querySelector(".main").style.setProperty("--cards", `${Math.max(0, ...tiles.map((tile) => tile.offsetHeight))}px`);
+}
+addEventListener("resize", placeCards);
+
 let spotInfo = [];
 
 const isGuest = (m, u) => (m.guests || []).includes(u);  // in the call right now
@@ -67,8 +74,8 @@ function tile(m, u) {
   const spot = spotlight(m, u);
   if (spot) spotInfo = info;  // the spotlight's name, badges and signal go up next to the link button (ADR 0062)
   const art = row("art", [avatar(u), ...(spot ? [] : info)]);
-  const video = videoOf(u);
-  if (video) { art.prepend(video); art.classList.add("has-video"); }  // the picture replaces the initials
+  const video = screenOf(u) || videoOf(u);  // a shared screen is shown in place of the camera, and of the initials
+  if (video) { art.prepend(video); art.classList.add("has-video"); }
   const li = el("li", "", { className: "tile " + code, tabIndex: 0 });
   li.dataset.user = u;
   li.style.setProperty("--hue", hue(u));
@@ -117,5 +124,6 @@ export function renderRoster(m) {
   $("count").textContent = m.members.length + (m.guests || []).length;  // a voice agent counts only while she is in the call
   $("spot-info").replaceChildren(...spotInfo);
   placeSpotlight(m);
+  placeCards();
   renderPerson(m);
 }

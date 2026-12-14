@@ -11,10 +11,23 @@ MAX_STROKES = 5000  # live strokes on one board
 MAX_NUMBERS = 400_000  # coordinates on one board: about 2 MB when sent
 
 
+PEN, LINE, RECT, CIRCLE, TEXT = range(5)  # what a stroke is (ADR 0068)
+SHAPES = (
+    LINE,
+    RECT,
+    CIRCLE,
+)  # two ends, two corners, a centre and a point of the edge: four numbers
+MAX_TEXT = 200
+
+
 class Draft(NamedTuple):
     color: int  # index into the page's palette
-    width: int
-    points: tuple[int, ...]  # x0, y0, x1, y1, ... in the 1600 x 900 board space
+    width: int  # the line's width, or a text's size
+    points: tuple[
+        int, ...
+    ]  # x0, y0, x1, y1, ... in the 1600 x 900 board space; a text has its x, y
+    kind: int = PEN
+    text: str = ""  # only for kind TEXT
 
 
 class Stroke(NamedTuple):
@@ -23,6 +36,8 @@ class Stroke(NamedTuple):
     color: int
     width: int
     points: tuple[int, ...]
+    kind: int = PEN
+    text: str = ""
 
 
 class Whiteboard:

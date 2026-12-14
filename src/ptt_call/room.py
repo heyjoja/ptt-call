@@ -9,8 +9,12 @@ from ptt_call.links import Links
 from ptt_call.members import Members, Msg, Send
 from ptt_call.moderated_floor import ModeratedFloor
 from ptt_call.moderation import Moderation
+from ptt_call.notes import Notes
+from ptt_call.notes_relay import NotesRelay
 from ptt_call.null_audio import NullAudio
 from ptt_call.null_store import NullStore
+from ptt_call.poll_relay import PollRelay
+from ptt_call.polls import Polls
 from ptt_call.roles import Roles
 from ptt_call.sessions import Sessions
 from ptt_call.signals import Signals
@@ -45,6 +49,14 @@ class Room:
             Whiteboard()
         )  # the shared drawing; saved when there is a data folder (ADR 0044)
         self.relay = BoardRelay(self)
+        self.polls = (
+            Polls()
+        )  # saved with the meeting once it has a data folder (ADR 0073)
+        self.poll_relay = PollRelay(self)
+        self.notes = (
+            Notes()
+        )  # saved with the meeting once it has a data folder (ADR 0074)
+        self.notes_relay = NotesRelay(self)
         self.agent_calls = AgentCalls(self)
         self.snapshots = Snapshots(
             None
@@ -145,6 +157,7 @@ class Room:
             "duplex": self.duplex,
             "elapsed": max(0.0, now - self.started),
             "board": self.board_on,
+            "poll": self.polls.public(),  # the counts only: never who voted for what (ADR 0073)
             "guests": list(self.guests),
             "reserved": list(
                 self.reserved

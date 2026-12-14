@@ -30,6 +30,9 @@ class Recording:
     async def agents(self) -> frozenset[str] | None:
         return frozenset()
 
+    async def stop_screen(self, user: str) -> bool:
+        return False
+
     async def tag(self, user: str, role: str) -> None:
         return None
 

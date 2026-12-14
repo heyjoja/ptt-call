@@ -9,6 +9,8 @@ import time
 from typing import TYPE_CHECKING
 
 from ptt_call.meeting_factory import build_room
+from ptt_call.notes import Notes
+from ptt_call.polls import Polls
 from ptt_call.room import Room
 from ptt_call.store import MeetingStore
 
@@ -26,6 +28,10 @@ def restore_room(hub: "Hub", code: str) -> Room | None:
         return None
     room, now = build_room(hub, code, data.limits), time.monotonic()
     room.store, room.duplex = store, data.saved.duplex
+    room.polls = Polls(
+        store.poll_store(), salt=code
+    )  # the poll that was on comes back with its counts
+    room.notes = Notes(store.notes_store())  # and the notes as they were
     room.board_on = (
         data.saved.board
     )  # shown again only if it was on when the meeting stopped (ADR 0047)
