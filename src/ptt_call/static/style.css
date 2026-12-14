@@ -50,7 +50,7 @@ h3 { font-size: 15px; font-weight: 600; }
 
 /* The lobby is only the join form; the live meeting adds the roster, controls and the queue. */
 body[data-view="lobby"] .roster, body[data-view="lobby"] .controls, body[data-view="lobby"] .side,
-body[data-view="lobby"] #share, body[data-view="lobby"] #live-chip, body[data-view="lobby"] #me-avatar,
+body[data-view="lobby"] #share, body[data-view="lobby"] .aimee-form, body[data-view="lobby"] #live-chip, body[data-view="lobby"] #me-avatar,
 body[data-view="lobby"] #end-meeting, body[data-view="lobby"] #side-open, body[data-view="lobby"] #stage-live, body[data-view="live"] #lobby { display: none; }
 body[data-view="lobby"] .app, body[data-side="closed"] .app { grid-template-columns: 92px minmax(0, 1fr); }
 body[data-side="closed"] .side { display: none; }

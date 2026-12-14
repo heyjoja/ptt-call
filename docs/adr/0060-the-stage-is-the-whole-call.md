@@ -16,5 +16,7 @@ José, following the reference `index2.png` (ADR 0059): the main panel must be 1
 
 - The round call buttons are frosted glass (translucent white, blur, thin white border) and 40-46 px on wide screens, like the buttons over the video in the reference; the talk button is a frosted-glass pill with the blue microphone, solid only when it means something: green while talking, amber while preparing.
 
+- The stage (and the spotlight picture) leave room at the bottom for the tallest card, measured by the page (`--cards`), so the people's cards never sit over their words; the text moves up instead.
+
 ## Consequences
 With many people the thumbnails can reach the floating buttons; no wrapping or scrolling is done yet. E2E tests that measure tiles or the share text may need review.

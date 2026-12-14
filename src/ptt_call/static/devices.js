@@ -23,10 +23,11 @@ function release(kind) {
   else { found.track.detach($("check-video")); $("check-video").hidden = true; }
 }
 
-function paint(kind) {
-  const on = Boolean(running[kind]), button = $(`check-${kind}`);
+function paint(kind) {  // the buttons are icons: their words are the tooltip and the accessible name
+  const on = Boolean(running[kind]), button = $(`check-${kind}`), words = t(LABEL[kind][on ? 1 : 0]);
   button.setAttribute("aria-pressed", String(on));
-  button.textContent = t(LABEL[kind][on ? 1 : 0]);
+  button.title = words;
+  button.setAttribute("aria-label", words);
 }
 
 function listen(stream) {  // the level of the microphone, as a bar; and a word when it hears something

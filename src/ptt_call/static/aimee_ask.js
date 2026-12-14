@@ -10,6 +10,11 @@ export function renderAimeeAsk(m) {
   if (!can) $("aimee-form").hidden = true;
 }
 
+export function closeAimeeAsk() {  // leaving the meeting: nothing of it stays open
+  $("aimee-form").hidden = true;
+  $("aimee-ask").setAttribute("aria-expanded", "false");
+}
+
 function toggle(open) {
   $("aimee-form").hidden = !open;
   $("aimee-ask").setAttribute("aria-expanded", String(open));

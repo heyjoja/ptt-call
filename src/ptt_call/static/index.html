@@ -94,16 +94,17 @@
         <fieldset class="checks">
           <legend data-i18n="check.title">Check your devices</legend>
           <div class="check-row">
-            <button type="button" id="check-mic" class="ghost" aria-pressed="false" data-i18n="check.mic.start" title="Open your microphone to see if it hears you. Nothing is recorded or sent." data-i18n-attr="title:tip.check.mic">Test my microphone</button>
+            <button type="button" id="check-mic" class="check-btn ghost" aria-pressed="false" aria-label="Test my microphone" title="Test my microphone" data-i18n-attr="aria-label:check.mic.start,title:check.mic.start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></button>
             <span class="meter" aria-hidden="true"><i id="check-level"></i></span>
           </div>
           <p id="check-mic-say" class="hint" role="status"></p>
           <div class="check-row">
-            <button type="button" id="check-cam" class="ghost" aria-pressed="false" data-i18n="check.cam.start" title="Open your camera to see yourself. Nothing is recorded or sent." data-i18n-attr="title:tip.check.cam">Test my camera</button>
+            <button type="button" id="check-cam" class="check-btn ghost" aria-pressed="false" aria-label="Test my camera" title="Test my camera" data-i18n-attr="aria-label:check.cam.start,title:check.cam.start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></button>
           </div>
           <label class="switch"><span data-i18n="blur.label">Blur my background</span><input type="checkbox" id="check-blur" role="switch"></label>
           <video id="check-video" class="check-video" autoplay muted playsinline hidden></video>
           <p id="check-cam-say" class="hint" role="status"></p>
+          <small data-i18n="check.private">Nothing is recorded or sent: you only see and hear yourself.</small>
         </fieldset>
         <div class="mode-choose">
           <form id="join">
