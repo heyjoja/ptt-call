@@ -26,3 +26,8 @@ Adds a possible market and a compliance backlog to the plan; the access and expo
 
 ## Links
 - Related: ADR 0025, ADR 0004, ADR 0012; `doctor.md`
+
+## Revision (2026-12-13)
+`doctor.md` was brought up to date (third validation and an ordered plan, phases 0 to 6). The verdict is unchanged: care-team
+conferences first, no patient visits yet. New since the first assessment: the shared whiteboard helps Route A, while the voice
+assistant (ADR 0052 to 0058) sends speech or text to third parties and should be off by default in clinical meetings.

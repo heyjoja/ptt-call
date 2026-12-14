@@ -1,6 +1,6 @@
 # doctor.md — Could ptt-call be used for online medical consultations?
 
-**Date:** 2026-12-12 · **Status:** assessment (ADR 0027, proposed) · **Not legal advice:** rules differ by country and
+**Date:** 2026-12-12, updated 2026-12-13 (third pass and the plan at the end) · **Status:** assessment (ADR 0027, proposed) · **Not legal advice:** rules differ by country and
 must be confirmed with a lawyer or a compliance officer before any real patient data touches this software.
 
 ## Verdict
@@ -17,17 +17,24 @@ tumor boards, ward-round handoffs, an emergency or ambulance coordination channe
 specialists, training and simulations. That is the F1 team-radio idea applied to care teams, and it needs far fewer
 changes than a patient visit (see "Two routes" below).
 
+**Update 2026-12-13.** The verdict does not change, but the product moved since: a shared whiteboard, a voice assistant
+(Aimee), a container image and a typed or spoken way to call the assistant now exist. The whiteboard is a real gain for
+Route A (case conferences work on a drawing, not only on voices). The assistant is the opposite: it sends speech or text to
+third parties, which for care is a compliance blocker until it is designed for it (see "Third validation" and the plan).
+
 ## What exists today (facts from the code)
 | Area | Today |
 |------|-------|
 | Media | Audio only, mono Opus at 16 kbps, LiveKit (Cloud for the demo). Fine for speech, not for clinical sounds (auscultation). A returning person's browser also listens to the microphone locally (nothing sent or stored) so the talk button can blink when they speak muted (ADR 0034) |
+| Whiteboard | A moderator turns on a board shared by the whole meeting: freehand pen, eraser, undo, 8 colours, move and zoom, full screen, everybody's mouse shown with their name (ADR 0044 to 0050). Strokes are saved with their author's name in `data/<code>/whiteboard.sqlite`; whether the board is shown is saved in `chat.sqlite` (ADR 0047). No shapes, text, images or export yet |
+| Voice assistant | Aimee, a LiveKit agent, is **called**, not present: a moderator's browser recognises "Aimee, ..." while their microphone is live (or the moderator types it), the server sends the agent in with that one command, it answers aloud once and leaves; only moderators can call it (ADR 0052 to 0058). It uses LiveKit Inference models (a language model and a synthetic voice) |
 | Identity | A self-declared name; lookalike names can impersonate (known gap); no accounts |
 | Access | Anyone with the link or code joins; no waiting room, no passcode, no expiry per person |
-| Roles | Main moderator, moderators, participants. No clinician/patient/interpreter/observer roles |
-| Data | Names, roles and visit times are saved per meeting in `data/<code>/chat.sqlite` (ADR 0030); the conversation is never stored; no retention, deletion or encryption yet |
+| Roles | Main moderator, moderators, participants (the role is also put on each LiveKit participant, ADR 0053). No clinician/patient/interpreter/observer roles |
+| Data | Names, roles and visit times are saved per meeting in `data/<code>/chat.sqlite` (ADR 0030); the **drawings** are saved in `whiteboard.sqlite` next to it (a drawing can hold patient details); the conversation is never stored; no retention, deletion or encryption yet |
 | Transport | The creator and resume tokens travel in the WebSocket URL query string and appear **in clear** in the server log and the tunnel inspector (verified, see the second validation) |
 | Exposure | Demo is public through ngrok; no WebSocket Origin check, no rate limit on creating meetings |
-| Reliability | One process; a restart now keeps the meeting (people are back in about 3 s, verified with a real restart), but there is still no CI, container, health check or monitoring |
+| Reliability | One process; a restart keeps the meeting (people are back in about 3 s, verified with a real restart). A `Dockerfile` now runs it (non-root, health check, saved meetings in the volume `/data`, ADR 0056); there is still no CI and no monitoring, and several containers cannot share one meeting |
 | Network | Audio only. First visit is 53 KB over the wire before the audio library (was 689 KB), tools download first with a progress bar on a slow link, timeouts follow the measured round trip, and the page opens offline (ADR 0031, measured in "Slow internet"); packet loss and real carriers are still unmeasured. The entering animation (267 KB) is skipped in lite mode and for people who prefer less motion (ADR 0036) |
 | UI language | English and Spanish (ADR 0035): the browser's language is used and the person can change it from the left bar; the other languages fall back to English |
 
@@ -106,6 +113,11 @@ privacy agreements exist. Decide on Route B only after the pilot shows demand, b
 | 20 | Timeouts that adapt to the measured link | Done for the liveness check, the speaker heartbeat and the claim window (ADR 0031); the reconnect window is configurable, not adaptive |
 | 21 | A way in for people with voice only and no data (phone dial-in) | Missing |
 | 22 | Everyone can see who has a weak link | Done (ADR 0032): green, amber, red icon per person, one bit on change, heartbeat 5 s |
+| 23 | A shared visual (whiteboard) for case conferences | Partial: drawing, erase, undo, move, zoom, full screen and live mice work (ADR 0044 to 0050); no shapes, text, images, clear-all or export; drawings saved unencrypted |
+| 24 | A voice assistant that is safe to have in a clinical call | Missing as a clinical feature: built and cost-controlled (ADR 0057), but it sends speech or text to third parties with no agreement, no consent and no off switch per meeting |
+| 25 | Runs in a container | Done (ADR 0056): non-root, health check, data volume; single instance, no CI |
+| 26 | Work under version control and reviewable | Partial: committed and pushed to GitHub (27 commits at the first push, scanned for secrets); no CI, no review step, repository visibility not confirmed here |
+| 27 | Reconnection does not leave a person unable to talk | Fixed 2026-12-13: after a reload in an open-microphone meeting the talk button waited forever (a stale audio permission); found by trying it, not by a test |
 
 ## Second validation (2026-12-12, after ADRs 0023 to 0030)
 Done by running the checks again and by trying the live server, not by reading the plan.
@@ -251,6 +263,109 @@ or `tc netem`).
 
 **A clinical caution:** on a weak link the audio may be understandable for a conference but not for a diagnosis. Decide
 the minimum link a visit needs, show it to the clinician, and write down the fallback (a normal phone call).
+
+## Third validation (2026-12-13, after ADRs 0031 to 0058)
+Same method: run things and try the live system, and say what was not checked.
+
+### What was verified, with evidence
+| Claim | Evidence |
+|-------|----------|
+| Everybody in a meeting draws on the same board and the server keeps the order | Two real Chrome sessions: a stroke by one appears for the other, the eraser and undo clean it for both, the drawing survives a page reload and a server restart; a mutation (removing the broadcast of finished strokes) made the eraser test fail |
+| Whether the board is shown survives a restart | Two real meetings, one left on and one off, server restarted: the first came back with the board, the second without; the database column was read directly |
+| Only moderators can call the assistant, and the agent is not in the call until then | Live: no agent and no LiveKit room before a call; a participant's call answered `forbidden` and sent nothing; a moderator's call sent the agent in (2.6 s), it received the command and left 5 s later |
+| The assistant used to cost minutes with nobody talking | The first design put it in every meeting from creation: about 1000 agent minutes were used with nobody speaking to it. Tokens no longer dispatch it |
+| The container runs the app | Built and run here: healthy, page, static files and the entering animation served, a meeting created and its two SQLite files (0600) written into the volume as a non-root user |
+| A reload no longer leaves the microphone waiting | Reproduced with a probe in open-microphone mode (waiting forever), fixed (the audio lock forgets a person's grant when they join or resume), and the same probe then showed "Talking" |
+| Quality bars | 458 unit tests at 99.85% coverage, ruff and mypy strict clean; the full E2E run had 240 tests: after adapting 6 that the new layout made obsolete, 4 still fail, all four before this work (the logo weighs 558 KB and breaks the page-weight and slow-start budgets, and one glow check) |
+
+### New findings in this pass
+1. **The assistant is a privacy problem for care.** Calling it by voice uses the browser's own speech recognition; in Chrome
+   that sends the microphone audio to the browser vendor's servers (known behaviour of that browser feature, not verified here).
+   The command text then goes to LiveKit Inference, which runs a third-party language model and voice. None of these has an
+   agreement, a consent step, a retention rule or a per-meeting off switch. For a conference where a clinician may say a
+   patient's name, this must not be on by default.
+2. **A drawing is data.** Whiteboard strokes are stored with the author's name, unencrypted, in a file that, like
+   `chat.sqlite`, is never deleted. A clinician can draw a patient's name or a lesion on it. The folder rules (retention,
+   delete-on-end, encryption) now cover two files, not one.
+3. **Billing exposure.** A design mistake multiplied provider minutes by the number of meetings; LiveKit Inference then
+   refused the project's calls ("credit quota exhausted"), so the assistant could not answer at all. A care service needs a
+   usage ceiling and an alert per vendor, not a surprise.
+4. **Version control improved, review did not.** The work is now committed and pushed (finding 8 of the second pass is
+   half closed), but there is no CI and nothing stops a failing test from being pushed: this pass pushed with four known
+   failures. Medical software needs a gate.
+5. **The container fixed the relative data folder** (finding 7 of the second pass) for that way of running; a plain run is
+   still relative.
+6. **Tokens are still in URLs and logs** (finding 1 of the second pass, unchanged) and the creator token still opens the
+   meeting from the tunnel's inspector.
+7. **Still never tried on real phones**, now including touch drawing, two-finger move and zoom, the board tab and the new
+   one-line header.
+8. **The assistant's quality is unmeasured.** It was never heard answering from a real person: the model was refused for
+   lack of credits, and the browser recognition was checked only on its text matching, not with a microphone. Its wake word is
+   a regular expression over a transcription ("Aimee", "Amy", "Eimi"), which will miss some accents.
+
+## Plan: what I would add (ordered; sizes S under a day, M a few days, L weeks)
+The aim is a pilot for Route A (care-team conferences) that a hospital privacy officer could approve, then the extras that make
+it worth using. Phases 1 to 3 are the gate: nothing with patient information before they are done.
+
+### Phase 0. Decisions only the organisation can take (no code)
+- Route A or B, countries, who is the data controller (question 1 and 2 below).
+- Is the voice assistant allowed in clinical meetings at all? My default: **off**, switched on per meeting by the main
+  moderator with a visible notice, and never with patient identifiers.
+- Which hosting region and which vendors get an agreement (LiveKit, host, speech and language model providers).
+
+### Phase 1. Security and access (engineering, M to L, first)
+1. **Tokens out of URLs and logs** (S): send the token in the first WebSocket message; redact the access log. Closes the
+   biggest verified hole.
+2. **Access control** (M): a passcode per meeting at first, then clinician accounts with SSO or MFA; **a waiting room**
+   where a moderator admits people; invitation links that expire; an Origin check; a rate limit and a cap on creating meetings.
+3. **Identity on screen** (S): verified names for accounts, a clear "guest" label for the rest, and no joining under a name
+   that looks like a verified one.
+
+### Phase 2. Data rules (M)
+4. **Retention and delete-on-end** for `chat.sqlite` and `whiteboard.sqlite` together, with a visible "this meeting leaves
+   nothing behind" option; a disk and per-meeting size limit.
+5. **Encryption at rest** (the container volume on an encrypted disk first; per-file encryption later) and a backup and
+   restore procedure that respects deletion.
+6. **Audit trail without content** (S): end time per visit, who ended the meeting, who turned the board and the assistant on and
+   off, who called the assistant (the fact, not the words); exportable and tamper-evident.
+
+### Phase 3. The assistant, made fit for care (M)
+7. **Voice without a third-party browser service**: replace the browser's speech recognition for clinical meetings with an
+   on-device model (WebAssembly) or a contracted provider, or keep only the typed call (already built, ADR 0058).
+8. **Per-meeting switch, consent line and notice**; an allow-list of commands (summarise the agenda, read back the queue,
+   time check) instead of free questions; instructions that forbid clinical advice and ask for no identifiers.
+9. **Cost and abuse limits**: a daily cap on calls, an alert on provider credits, and a test that the agent is absent in a
+   meeting nobody called it in (the check I ran by hand).
+10. **Measure it** with real speakers and accents; add its tests to the suite (the agent code is outside the tests today).
+
+### Phase 4. What makes the conference better (M to L)
+11. **Whiteboard**: an image as background (to mark a scan or a photo) with a warning that it is patient data, shapes, text and
+    sticky notes, a moderator "clear board", per-person erase rules, a minimap and "back to the start", a PDF or PNG export with a
+    header (meeting, date) that goes through the audit trail; and the drawing locked read-only after the meeting.
+12. **Conference roles**: presenter, scribe (can keep a note), observer (listen only), interpreter; an agenda and a timer per
+    case; a queue that remembers who spoke on which case.
+13. **Meeting notes** typed by a scribe and exported (never auto-transcribed unless Phase 0 allows it), with the same retention
+    rules.
+14. **Scheduling and invitations**: a calendar invite with a link that opens a meeting that exists before it starts.
+
+### Phase 5. Reliability and proof (M)
+15. **CI** (S): run lint, types, the 458 unit tests and the E2E suite on every push; fail the push on a red test. Fix the four
+    known E2E failures first (shrink the logo; check the glow).
+16. **A real-phone test pass** written as a checklist (iOS Safari, Android Chrome, mobile data, locked screen, touch drawing,
+    zoom) and run once with people, not emulation.
+17. **Production hosting**: the container behind TLS in the chosen region, a health check and alert, structured logs without
+    personal data, a runbook, a staging copy. Several instances need meeting state outside the process (a shared store), which is
+    the biggest architectural step and should have its own ADR.
+18. **Network proof** (the slow-internet list below): packet loss, jitter, TURN over TCP, longer audio packets, phone dial-in.
+
+### Phase 6. Only if Route B is chosen (L)
+Full-duplex mode tuned for a 1:1 visit, video, captions and a text chat, patient identity and consent capture, an emergency flow
+with location, and a clinical audio profile: a different product on the same media layer, as in the first assessment.
+
+### What I would do first
+Week 1: tokens out of URLs, CI that fails on red, shrink the logo so the budgets pass, and turn the assistant **off by
+default**. Week 2 to 3: access control and the waiting room, retention and delete-on-end for both files. Then the audit trail,
+the real-phone pass, and the whiteboard image background plus export, because that is what a case conference will ask for first.
 
 ## Questions to answer before any work
 1. Which route, A or B, and in which country or countries (this decides the law that applies)?

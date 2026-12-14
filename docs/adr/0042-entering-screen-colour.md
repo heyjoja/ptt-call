@@ -17,3 +17,8 @@ The entering screen (ADR 0036) was plain white, while the app is made of light b
 
 ## Links
 - Related: ADR 0036 (entering screen)
+
+## Revision (2026-12-13)
+At the owner's request the near-black of the animation's shapes (`#070707`, six fills in `animation/loading.html`) was first
+changed to a dark grey from the palette of astrolle.com and then, the owner preferring it, to the blue `#1455c6`. The file was
+edited by hand, so a replacement animation needs the same change.
