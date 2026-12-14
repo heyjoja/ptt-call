@@ -18,20 +18,24 @@ def gate(monkeypatch: pytest.MonkeyPatch) -> LiveKitGate:
     return LiveKitGate(CFG)
 
 
-def test_allowing_sends_publish_permission_for_the_microphone(
+def test_allowing_sends_publish_permission_for_the_microphone_and_the_camera(
     gate: LiveKitGate,
 ) -> None:
     asyncio.run(gate.set_can_publish("r1", "ana", True))
     (request,) = FakeAPI.created[0].room.requests
     assert (request.room, request.identity) == ("r1", "ana")
     assert request.permission.can_publish and request.permission.can_subscribe
-    assert list(request.permission.can_publish_sources) == [api.TrackSource.MICROPHONE]
+    assert list(request.permission.can_publish_sources) == [
+        api.TrackSource.MICROPHONE,
+        api.TrackSource.CAMERA,
+    ]
 
 
-def test_denying_keeps_listening_but_not_publishing(gate: LiveKitGate) -> None:
+def test_denying_keeps_the_camera_but_not_the_microphone(gate: LiveKitGate) -> None:
     asyncio.run(gate.set_can_publish("r1", "ana", False))
     permission = FakeAPI.created[0].room.requests[0].permission
-    assert permission.can_publish is False and permission.can_subscribe is True
+    assert permission.can_publish is True and permission.can_subscribe is True
+    assert list(permission.can_publish_sources) == [api.TrackSource.CAMERA]
 
 
 def test_one_shared_client_is_reused_and_closed_on_shutdown(gate: LiveKitGate) -> None:

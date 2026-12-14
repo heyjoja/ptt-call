@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="/static/mobile.css">
 <link rel="stylesheet" href="/static/compact.css">
 <link rel="stylesheet" href="/static/board.css">
+<link rel="stylesheet" href="/static/call.css">
 </head>
 <body data-view="lobby">
 <div id="entering" class="entering" hidden role="status" aria-live="polite">
@@ -36,8 +37,8 @@
           <span id="lang-code"></span>
         </button>
         <ul id="lang-menu" class="lang-menu" role="menu" hidden>
-          <li role="none"><button type="button" role="menuitemradio" data-lang="es" aria-checked="false" data-i18n="lang.es">Español</button></li>
-          <li role="none"><button type="button" role="menuitemradio" data-lang="en" aria-checked="false" data-i18n="lang.en">English</button></li>
+          <li role="none"><button type="button" role="menuitemradio" data-lang="es" aria-checked="false" data-i18n="lang.es" title="Show the page in Spanish" data-i18n-attr="title:tip.lang.es">Español</button></li>
+          <li role="none"><button type="button" role="menuitemradio" data-lang="en" aria-checked="false" data-i18n="lang.en" title="Show the page in English" data-i18n-attr="title:tip.lang.en">English</button></li>
         </ul>
       </div>
       <button type="button" id="end-meeting" data-action="end" class="end" hidden aria-label="End meeting for everyone" title="End meeting for everyone" data-i18n-attr="aria-label:end.label,title:end.label">
@@ -51,20 +52,22 @@
     <button type="button" id="side-open" class="side-toggle" aria-expanded="false" aria-controls="side" data-i18n-attr="aria-label:side.show,title:side.show">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
       </button>
+    <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
     <div class="main-scroll">
     <header class="top">
       <div>
         <h1 data-i18n="top.title">Aura</h1>
         <p class="meta"><span id="today"></span><span id="live-chip" class="chip"></span><span id="link-quality" class="chip quality" hidden></span></p>
       </div>
-      <button id="share" type="button" class="share" data-i18n="share">Share meeting link</button>
+      <span id="spot-info" class="spot-info"></span>
+      <button id="share" type="button" class="share icon-only" title="Share meeting link" data-i18n-attr="title:share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span id="share-text" class="sr-only" data-i18n="share">Share meeting link</span></button>
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Meeting sections" data-i18n-attr="aria-label:tabs.label">
-      <button type="button" role="tab" class="tab" data-tab="meeting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="tab-text" data-i18n="tab.meeting">Meeting</span></button>
-      <button type="button" role="tab" class="tab" data-tab="board"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21l4-4 4 4"/><path d="M7 12l3-3 3 2 3-3"/></svg><span class="tab-text" data-i18n="tab.board">Board</span></button>
-      <button type="button" role="tab" class="tab" data-tab="queue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span id="queue-tab" class="tab-text" data-i18n="queue.floor.title">Floor queue</span> <span id="queue-count" class="count-pill"></span></button>
-      <button type="button" role="tab" class="tab" data-tab="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span class="tab-text" data-i18n="tab.rules">Rules</span></button>
+      <button type="button" role="tab" class="tab" data-tab="meeting" title="Show the call" data-i18n-attr="title:tip.tab.meeting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="tab-text" data-i18n="tab.meeting">Meeting</span></button>
+      <button type="button" role="tab" class="tab" data-tab="board" title="Show the whiteboard" data-i18n-attr="title:tip.tab.board"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21l4-4 4 4"/><path d="M7 12l3-3 3 2 3-3"/></svg><span class="tab-text" data-i18n="tab.board">Board</span></button>
+      <button type="button" role="tab" class="tab" data-tab="queue" title="Show who is waiting to talk" data-i18n-attr="title:tip.tab.queue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span id="queue-tab" class="tab-text" data-i18n="queue.floor.title">Floor queue</span> <span id="queue-count" class="count-pill"></span></button>
+      <button type="button" role="tab" class="tab" data-tab="rules" title="Show the rules of this meeting" data-i18n-attr="title:tip.tab.rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span class="tab-text" data-i18n="tab.rules">Rules</span></button>
     </nav>
 
     <p id="status" role="status" class="notice"></p>
@@ -75,7 +78,7 @@
           <p id="loading-text"></p>
           <progress id="loading-bar" max="100" value="0" aria-label="Loading the call tools" data-i18n-attr="aria-label:loading.bar"></progress>
           <small id="loading-detail"></small>
-          <button id="loading-retry" type="button" class="ghost" hidden data-i18n="loading.retry">Try again</button>
+          <button id="loading-retry" type="button" class="ghost" hidden data-i18n="loading.retry" title="Try to enter the meeting again" data-i18n-attr="title:tip.retry">Try again</button>
         </div>
         <h2 data-i18n="lobby.title">Start or join a meeting</h2>
         <p class="hint" data-i18n="lobby.hint">Type your name, then join a meeting with its code or create a new one.</p>
@@ -83,10 +86,10 @@
         <div class="mode-choose">
           <form id="join">
             <label><span data-i18n="lobby.code">Meeting code</span> <input id="room" placeholder="e.g. a1B2c3D4" aria-label="Meeting code" data-i18n-attr="placeholder:lobby.code.placeholder,aria-label:lobby.code" autocomplete="off" required></label>
-            <button class="primary" data-i18n="lobby.join">Join the meeting</button>
+            <button class="primary" data-i18n="lobby.join" title="Join the meeting with the name you typed" data-i18n-attr="title:tip.join">Join the meeting</button>
           </form>
           <p class="or"><span data-i18n="lobby.or">or</span></p>
-          <button id="create-open" type="button" class="ghost" data-i18n="lobby.create">Create a meeting</button>
+          <button id="create-open" type="button" class="ghost" data-i18n="lobby.create" title="Choose the rules and start a new meeting" data-i18n-attr="title:tip.createOpen">Create a meeting</button>
         </div>
         <div class="mode-create">
           <fieldset class="rules-form">
@@ -95,16 +98,17 @@
             <label><span data-i18n="create.claim">Time to start when called</span> <input id="new-claim" type="number" step="1" value="7" min="1" max="120" aria-label="Seconds to take your turn" data-i18n-attr="aria-label:create.claim.aria"> <span data-i18n="create.unit">s</span></label>
             <small data-i18n="create.note">Everyone will see these rules. They cannot be changed once the meeting starts.</small>
           </fieldset>
-          <button id="create" type="button" class="primary" data-i18n="create.start">Start the meeting</button>
-          <button id="create-back" type="button" class="ghost" data-i18n="create.back">Back</button>
+          <button id="create" type="button" class="primary" data-i18n="create.start" title="Create the meeting and enter it as its main moderator" data-i18n-attr="title:tip.create">Start the meeting</button>
+          <button id="create-back" type="button" class="ghost" data-i18n="create.back" title="Go back to joining a meeting" data-i18n-attr="title:tip.createBack">Back</button>
         </div>
       </div>
       <div id="stage-live">
+        <span id="call-time" class="call-time" aria-hidden="true"><span class="call-pill"><i></i><b id="call-clock">00:00</b></span></span>
         <p id="stage-date" class="stage-date"></p>
         <span id="stage-avatar" class="avatar big empty"></span>
         <h2 id="stage-title" data-i18n="stage.free.title">The floor is free</h2>
         <p id="stage-hint" class="hint" data-i18n="stage.free.hint">Hold the button below to talk.</p>
-        <button type="button" id="enable-sound" class="share" hidden data-i18n="sound.enable">Tap to enable sound</button>
+        <button type="button" id="enable-sound" class="share" hidden data-i18n="sound.enable" title="Let this page play the meeting's sound" data-i18n-attr="title:tip.sound">Tap to enable sound</button>
         <div class="stage-meta">
           <span class="pill stage-pill"><span data-i18n="stage.speaking">Speaking:</span> <b id="holder" data-i18n="holder.nobody">nobody</b></span>
           <span id="timer" class="chip stage-timer"></span>
@@ -138,8 +142,8 @@
 
     <form id="aimee-form" class="aimee-form" hidden autocomplete="off">
       <input id="aimee-text" type="text" maxlength="300" required aria-label="Command for Aimee" placeholder="Aimee, ..." data-i18n-attr="aria-label:aimee.label,placeholder:aimee.placeholder">
-      <button class="primary" data-i18n="aimee.send">Send</button>
-      <button type="button" id="aimee-stop" class="ghost" data-i18n="aimee.stop">Stop her</button>
+      <button class="primary" data-i18n="aimee.send" title="Send the command to Aimee" data-i18n-attr="title:tip.aimeeSend">Send</button>
+      <button type="button" id="aimee-stop" class="ghost" data-i18n="aimee.stop" title="Make Aimee stop talking" data-i18n-attr="title:tip.aimeeStop">Stop her</button>
     </form>
     <div class="controls">
       <button id="aimee-ask" type="button" hidden aria-expanded="false" aria-controls="aimee-form" aria-label="Ask Aimee" title="Ask Aimee" data-i18n-attr="aria-label:aimee.ask,title:aimee.ask">
@@ -148,6 +152,10 @@
       <button id="board-toggle" type="button" hidden aria-pressed="false" aria-label="Show the whiteboard" title="Show the whiteboard" data-i18n-attr="aria-label:board.open,title:board.open">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21l4-4 4 4"/><path d="M7 12l3-3 3 2 3-3"/></svg>
       </button>
+      <button id="camera" type="button" hidden aria-pressed="false" aria-label="Turn the camera on" title="Turn the camera on" data-i18n-attr="aria-label:camera.on,title:camera.on">
+        <svg class="cam-on" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+        <svg class="cam-off" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/><path d="m1 1 22 22"/></svg>
+      </button>
       <button id="queue" type="button" disabled aria-label="Request the floor" title="Request the floor" data-i18n-attr="aria-label:hand.request,title:hand.request">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
       </button>
@@ -155,7 +163,10 @@
         <svg class="loud-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         <svg class="ear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
       </button>
-      <button id="ptt" disabled data-i18n="talk.initial">Hold to talk (or hold Space)</button>
+      <button id="ptt" disabled data-i18n="talk.initial" title="Hold this button (or the Space bar) to talk, let go to stop" data-i18n-attr="title:tip.ptt">Hold to talk (or hold Space)</button>
+      <button id="snapshot" type="button" aria-label="Take a snapshot of the spotlight" title="Take a snapshot of the spotlight" data-i18n-attr="aria-label:snapshot.take,title:snapshot.take">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
     </div>
   </main>
 
@@ -175,7 +186,7 @@
       <div class="card" id="mod-panel" hidden>
         <h3 data-i18n="mod.title">Moderator tools</h3>
         <label class="switch"><span data-i18n="mod.duplex">Open microphones: everyone can talk at once</span><input type="checkbox" id="duplex-switch" role="switch"></label>
-        <button type="button" data-action="cut" disabled data-i18n="mod.cut">Take the floor away</button>
+        <button type="button" data-action="cut" disabled data-i18n="mod.cut" title="Take the floor away from whoever is speaking" data-i18n-attr="title:tip.cut">Take the floor away</button>
         <small data-i18n="mod.note">The rules were set when the meeting was created.</small>
       </div>
     </section>
@@ -191,7 +202,7 @@
   <dialog id="notice" aria-labelledby="notice-title">
     <h2 id="notice-title" data-i18n="notice.title">Meeting not found</h2>
     <p id="notice-text"></p>
-    <button id="notice-ok" type="button" class="primary" data-i18n="notice.ok">OK</button>
+    <button id="notice-ok" type="button" class="primary" data-i18n="notice.ok" title="Close this message" data-i18n-attr="title:tip.noticeOk">OK</button>
   </dialog>
 </body>
 </html>

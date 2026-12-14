@@ -5,7 +5,7 @@
 @font-face { font-family: "Poppins"; font-weight: 700; font-display: swap; src: url("/static/vendor/fonts/poppins-latin-700-normal.woff2") format("woff2"); }
 
 :root {
-  --bg: #fff; --panel: #f7f8fb; --card: #fff; --ink: #14171f; --muted: #7c8392; --line: #e6e9f0;
+  --bg: #cfd9ea; --panel: #eef2fa;  /* double background (ADR 0059): a blue-grey page, lighter panels on it */ --card: #fff; --ink: #14171f; --muted: #7c8392; --line: #e6e9f0;
   --blue: #2f66e8; --blue-soft: #e8efff; --red: #e0484f; --green: #26a269; --amber: #f5a623;
   --ring: 0 0 0 3px #fff;  /* Aura (ADR 0040): a clean white ring with a soft rainbow glow, for whoever is speaking and for the talk button */
   --aura: -4px -3px 12px rgba(255, 107, 107, .5), 4px -4px 12px rgba(255, 214, 70, .5), 5px 4px 12px rgba(70, 220, 255, .5), -4px 5px 12px rgba(184, 110, 255, .5);  /* kept close to its owner so it does not run into the next thing */

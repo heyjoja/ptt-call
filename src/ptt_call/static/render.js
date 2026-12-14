@@ -78,6 +78,7 @@ function renderHolder(m) {
 export function render(m) {
   if (m.type === "error") return;
   state.last = m;
+  if (m.elapsed != null) callStart = performance.now() - m.elapsed * 1000;
   state.refresh = () => renderPtt(m);
   state.mine = { holder: m.holder === me(), pending: m.pending === me(), queued: m.queue.includes(me()) };
   if (m.user === me() && (m.type === "granted" || m.type === "denied")) state.waitingSince = null;  // answered
@@ -98,8 +99,17 @@ export function render(m) {
   $("status").textContent = state.mine.pending ? t("status.yourTurn") : key ? t(key) : "";
 }
 
+let callStart = 0;  // performance.now() at the meeting's start, derived from the server's `elapsed`
+
+function clock() {
+  if (!state.last) return;
+  const s = Math.floor((performance.now() - callStart) / 1000), two = (n) => String(n).padStart(2, "0");
+  $("call-clock").textContent = `${two(Math.floor(s / 60))}:${two(s % 60)}`;
+}
+
 export function startTimer() {
   setInterval(() => {
+    clock();
     const left = state.deadline == null ? null : Math.max(0, state.deadline - performance.now() / 1000).toFixed(0);
     $("timer").textContent = left == null ? "" : t(state.mine.pending ? "timer.toTake" : "timer.left", { left });
   }, 250);

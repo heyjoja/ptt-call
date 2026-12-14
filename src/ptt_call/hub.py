@@ -57,7 +57,9 @@ class Hub:
         code, token = self._new_code(), secrets.token_urlsafe(16)
         limits = Limits(turn_limit or self.turn_limit, claim_limit or self.claim_limit)
         room = self.rooms[code] = build_room(self, code, limits)
-        room.idle_since = now  # nobody has joined yet: the countdown starts at creation
+        room.started = room.idle_since = (
+            now  # nobody has joined yet: the countdown starts at creation
+        )
         self.creators[code] = digest(token)
         if self.data_dir:
             room.store = MeetingStore.create(

@@ -29,6 +29,8 @@
   .stage-pill { display: none; }
   .avatar.big { width: clamp(56px, 11vh, 96px); height: clamp(56px, 11vh, 96px); font-size: clamp(20px, 4vh, 34px); }  /* a long title in two lines still fits the stage */
   #stage-live h2 { font-size: clamp(16px, 2.4vh, 20px); }
+  .call-time { top: 6px; right: 6px; padding: 0; background: none; }  /* on a phone the clock is just the pill: there is no panel corner free for the tab */
+  .call-time::before { display: none; }
   .stage-timer { padding: 2px 10px; font-size: 12px; }
   .stage-date { display: block; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
 
@@ -52,7 +54,7 @@
   body[data-view="live"] .app { padding-bottom: calc(var(--bar-h, 72px) + 20px + env(safe-area-inset-bottom)); }
   body[data-view="live"] .controls { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 0 12px; gap: 8px; flex-wrap: wrap; }
   .controls > button { flex: 1 1 0; }
-  #queue, #speaker, #board-toggle, #aimee-ask { flex: 0 0 52px; width: 52px; height: 52px; }
+  #queue, #speaker, #board-toggle, #aimee-ask, #camera, #snapshot { flex: 0 0 52px; width: 52px; height: 52px; }
   #ptt { flex: 1.7 1 0; min-width: 0; height: 52px; padding: 0 12px; gap: 8px; font-size: 14px; line-height: 1.2; text-align: center; }
   .rail .end { width: 34px; height: 34px; }
   .rail .lang-button { flex-direction: row; width: auto; height: 34px; padding: 0 10px; gap: 6px; }
