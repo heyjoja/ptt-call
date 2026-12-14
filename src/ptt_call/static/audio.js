@@ -8,6 +8,7 @@ import { micAllowed } from "./voice.js";
 import { unwatch, unwatchAll, watch } from "./speaking.js";
 import { watchPlayback } from "./unlock.js";
 import { listenForAimee } from "./aimee.js";
+import { watchCamera } from "./camera.js";
 
 const players = new Map();  // track sid -> { el, track } for every speaker we hear
 const SETTLE_MS = 300;  // once the mic is published, let the listeners' side catch up before saying "speak now"
@@ -53,6 +54,7 @@ function onUnsubscribed(track, _publication, participant) {
 const roomOptions = (bitrate) => ({
   publishDefaults: { audioPreset: { maxBitrate: bitrate }, red: false, dtx: true, forceStereo: false },
   audioCaptureDefaults: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+  videoCaptureDefaults: { resolution: { width: 640, height: 480, frameRate: 24 } },  // small thumbnails: more would only cost bandwidth
 });
 
 export async function connectAudio({ url, token, bitrate = 16000 }) {
@@ -65,6 +67,7 @@ export async function connectAudio({ url, token, bitrate = 16000 }) {
   room.on(RoomEvent.TrackUnsubscribed, onUnsubscribed);
   watchPlayback(room, RoomEvent.AudioPlaybackStatusChanged);
   room.on(RoomEvent.Disconnected, () => show(() => t("audio.state.disconnected")));
+  watchCamera(room, RoomEvent);
   try {
     await room.connect(url, token);
     renderAudio();

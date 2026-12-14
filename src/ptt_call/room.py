@@ -14,6 +14,7 @@ from ptt_call.null_store import NullStore
 from ptt_call.roles import Roles
 from ptt_call.sessions import Sessions
 from ptt_call.signals import Signals
+from ptt_call.snapshots import Snapshots
 from ptt_call.store_types import Saved, Store
 from ptt_call.whiteboard import Whiteboard
 
@@ -45,6 +46,9 @@ class Room:
         )  # the shared drawing; saved when there is a data folder (ADR 0044)
         self.relay = BoardRelay(self)
         self.agent_calls = AgentCalls(self)
+        self.snapshots = Snapshots(
+            None
+        )  # a folder once the meeting is saved (ADR 0063)
         self.mod = Moderation(self)
         self.sessions = Sessions(self)
         self.grace = 15.0  # seconds a dropped connection keeps its place (ADR 0017)
@@ -63,6 +67,7 @@ class Room:
         self.duplex = False  # open microphones, no floor (ADR 0028)
         self.ended = False  # the main moderator ended the meeting (ADR 0014)
         self.idle_since: float | None = None  # when the last person left
+        self.started = 0.0  # when the call began: the clock the page shows (ADR 0059)
 
     async def join(self, user: str, send: Send, now: float) -> None:
         if user in self.members or user in self.reserved:
@@ -138,6 +143,7 @@ class Room:
             "roles": dict(self.roles.by_user),
             "limits": {"turn": self.floor.turn_limit, "claim": self.floor.claim_limit},
             "duplex": self.duplex,
+            "elapsed": max(0.0, now - self.started),
             "board": self.board_on,
             "guests": list(self.guests),
             "reserved": list(

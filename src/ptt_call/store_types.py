@@ -43,6 +43,7 @@ class Restored(NamedTuple):
     creator_hash: str
     saved: Saved
     people: tuple[Person, ...]
+    age: float = 0.0  # seconds since the meeting was created (ADR 0059)
 
 
 class Store(Protocol):

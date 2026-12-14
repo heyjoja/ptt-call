@@ -3,6 +3,7 @@
 import logging
 import sqlite3
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ptt_call.floor import Event
@@ -22,6 +23,14 @@ _EVENTS = {  # a resume is the same visit as before: it does not count as one mo
         0,
     ),
 }
+
+
+def _age(created: str) -> float:
+    """Seconds since the meeting was created; 0 when the saved time cannot be read."""
+    try:
+        return (datetime.now(UTC) - datetime.fromisoformat(created)).total_seconds()
+    except ValueError:
+        return 0.0
 
 
 class MeetingStore(People):
@@ -63,8 +72,8 @@ class MeetingStore(People):
         return cls(conn)
 
     def load(self) -> Restored:
-        turn, claim, creator, duplex, ended, board = self._conn.execute(
-            "SELECT turn_limit, claim_limit, creator_hash, duplex, ended, board FROM meeting"
+        turn, claim, creator, duplex, ended, board, created = self._conn.execute(
+            "SELECT turn_limit, claim_limit, creator_hash, duplex, ended, board, created_at FROM meeting"
         ).fetchone()
         hands = self._conn.execute(
             "SELECT user FROM queue WHERE kind = 'hands' ORDER BY position"
@@ -79,6 +88,7 @@ class MeetingStore(People):
                 bool(duplex), bool(ended), tuple(row[0] for row in hands), bool(board)
             ),
             tuple(Person(user, role, bool(on)) for user, role, on in people),
+            _age(created),
         )
 
     def record(

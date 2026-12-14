@@ -1,0 +1,67 @@
+/* The main panel is the whole call (ADR 0060): header on top, the call under it, people floating over it as small thumbnails. */
+.share.icon-only { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+.share.icon-only svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.share[data-done] { color: var(--green); }  /* the link was copied */
+
+@media (min-width: 761px) {
+  /* The main panel itself is the call (and the whiteboard): it wears the stage's look, and the stage card inside it disappears. */
+  .main { background: linear-gradient(135deg, #eaf0fd, #dce5f8); }
+  body:not([data-board="on"]) .main-scroll { padding-bottom: 0; }  /* not positioned: the clock tab and the people anchor to the panel itself; with the board on, the buttons keep their own strip */
+  body:not([data-boardfull="on"]) .main-scroll > .stage { position: static; flex: 1 1 auto; min-height: 260px; margin: 0; padding: 0; background: none; border-radius: 0; }  /* static: the clock tab anchors to the panel's corner; ties with the board rule and wins by coming later */
+  .call-time { background: var(--bg); border-radius: 0 var(--radius) 0 var(--r); z-index: 5; }  /* the tab is cut in the page colour, like the panel's outside */
+  .call-pill { background: var(--panel); }
+  .call-time::before { background: radial-gradient(circle at 0 100%, transparent var(--r), var(--bg) calc(var(--r) + .5px)); }
+  body[data-side="closed"] #side-open { top: 64px; }  /* below the clock tab */
+  .top { padding-right: 150px; }  /* room for the clock tab */
+  body:not([data-board="on"]) .main-scroll > .roster { position: absolute; left: 20px; bottom: clamp(12px, 3vh, 30px); z-index: 10; margin: 0; }
+  .main-scroll > .roster h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }  /* words stay for screen readers */
+  .main-scroll > .roster .tiles { display: flex; gap: 10px; }
+  .main-scroll > .roster .tile { width: 112px; }
+  .main-scroll > .roster .art { aspect-ratio: 3 / 4; border: 3px solid #fff; border-radius: 18px; box-shadow: var(--shadow); }
+}
+
+/* Two people, any screen: the main panel is the other one's picture, edge to edge, and the header floats over it; the cards of the people stay (ADR 0062). */
+body[data-spotlight="on"]:not([data-board="on"]) .main-scroll > .roster { position: absolute; inset: 0; z-index: 0; margin: 0; pointer-events: none; }
+body[data-spotlight="on"] :is(.top, .tabs) { position: relative; z-index: 3; }
+body[data-spotlight="on"] .roster .tiles { display: flex; gap: 10px; align-items: flex-end; height: 100%; padding: 0 0 24px 24px; }  /* you and the voice agent, side by side at the bottom left */
+body[data-spotlight="on"] .roster .tile:not(.spot) { position: relative; z-index: 2; width: 112px; pointer-events: auto; }  /* your card stays, a small thumbnail over their picture, like the doctor */
+body[data-spotlight="on"] .roster .tile:not(.spot) .art { aspect-ratio: 3 / 4; border: 3px solid #fff; border-radius: 18px; box-shadow: var(--shadow); }
+body[data-spotlight="on"] .roster .tile:not(.spot) .actions { display: none; }  /* nobody gives themselves the floor from a thumbnail */
+body[data-spotlight="on"] .roster .tile.spot { position: absolute; inset: 0; width: auto; pointer-events: auto; }
+body[data-spotlight="on"] .tile.spot .art { height: 100%; aspect-ratio: auto; border: 0; border-radius: var(--radius); box-shadow: none; grid-template-areas: "face"; grid-template-columns: 1fr; grid-template-rows: 1fr; padding: 24px; }
+body[data-spotlight="on"] .tile.spot .art .avatar { width: clamp(96px, 18vh, 160px); height: clamp(96px, 18vh, 160px); font-size: clamp(32px, 6vh, 56px); align-self: center; }
+body[data-spotlight="on"] .tile.spot .actions { position: absolute; z-index: 3; bottom: 190px; left: 24px; }  /* moderator actions float above your thumbnail, over over the picture */
+.spot-info { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto; margin-right: 12px; }  /* the spotlight person: name, badges and signal beside the link button */
+.spot-info:empty { display: none; }
+.spot-info .pill { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding: 3px 12px; }
+@media (max-width: 760px) {
+  body[data-spotlight="on"] .tile.spot .actions { bottom: 24px; left: 152px; right: 24px; }  /* beside the thumbnail: above it they would run into the picture's centre */
+}
+
+/* The round call buttons are frosted glass over the picture, like the mic, speaker and full-screen buttons of index2.png. */
+#queue, #speaker, #board-toggle, #aimee-ask, #camera, #snapshot { background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .7); box-shadow: 0 2px 10px rgba(31, 45, 90, .1); }
+@media (min-width: 761px) {
+  #queue svg, #speaker svg, #board-toggle svg, #aimee-ask svg, #camera svg, #snapshot svg { width: 22px; height: 22px; }
+}
+
+/* The talk button is frosted glass too, with the blue microphone; it turns solid only when it means something (talking, preparing). */
+#ptt { background: rgba(255, 255, 255, .6); color: var(--blue); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .75); box-shadow: 0 2px 10px rgba(31, 45, 90, .12); }
+#ptt.talking { color: #fff; border-color: transparent; }
+#ptt.preparing { border-color: transparent; }
+@media (min-width: 761px) { #ptt { min-width: min(260px, 100%); } }
+
+/* Every call button is the same height; the round ones are as wide as they are tall. */
+:root { --btn: 52px; }
+@media (min-width: 761px) { :root { --btn: clamp(44px, 6.5vh, 52px); } }
+#queue, #speaker, #board-toggle, #aimee-ask, #camera, #snapshot { width: var(--btn); height: var(--btn); flex: 0 0 var(--btn); }
+#ptt { height: var(--btn); }
+#ptt.icon-only { width: var(--btn); min-width: var(--btn); flex: 0 0 var(--btn); padding: 0; }  /* without its words the talk button is a circle like the others */
+#ptt.icon-only::before { width: 24px; height: 24px; }
+#snapshot { display: none; }  /* only when somebody is in the spotlight */
+body[data-spotlight="on"] #snapshot { display: inline-flex; }
+.toast { position: absolute; bottom: calc(clamp(12px, 3vh, 30px) + var(--btn) + 16px); left: 50%; transform: translateX(-50%); z-index: 30; max-width: calc(100% - 32px); padding: 8px 18px; border-radius: 999px; background: #14171f; color: #fff; font-size: 14px; text-align: center; box-shadow: var(--shadow); }  /* the news everybody sees: a snapshot was taken */
+#tip { position: fixed; z-index: 100; max-width: 260px; padding: 6px 12px; border-radius: 10px; background: #14171f; color: #fff; font-size: 12px; line-height: 1.4; text-align: center; pointer-events: none; box-shadow: var(--shadow); }  /* our own tooltip (ADR 0064) */
+.agent-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 3px #fff; }  /* the voice agent: yellow on standby, green while she is in the call (ADR 0066) */
+.agent-dot.standby { background: var(--amber); }
+.agent-dot.live { background: var(--green); animation: voice 1s ease-in-out infinite; }
+@media (min-width: 761px) { body:not([data-board="on"]) .controls { padding-left: 274px; } }  /* the buttons start beyond the two cards at the bottom left: yours and the voice agent's */

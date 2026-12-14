@@ -9,7 +9,9 @@ from ptt_call.server import create_app
 from tests.audio_support import CFG, CREDENTIALS, NAMES, SECRET, FakeGate
 
 
-def test_a_joiner_receives_listen_only_credentials(audio_client: TestClient) -> None:
+def test_a_joiner_receives_credentials_that_cannot_speak(
+    audio_client: TestClient,
+) -> None:
     code = audio_client.post("/meetings").json()["code"]
     with audio_client.websocket_connect(f"/ws/{code}?user=bob") as bob:
         assert bob.receive_json()["type"] == "joined"
@@ -17,7 +19,10 @@ def test_a_joiner_receives_listen_only_credentials(audio_client: TestClient) -> 
     assert (msg["type"], msg["url"], msg["bitrate"]) == ("audio", CFG.url, 16_000)
     claims = api.TokenVerifier(CFG.key, SECRET).verify(msg["token"])
     assert claims.identity == "bob" and claims.video is not None
-    assert claims.video.room == code and claims.video.can_publish is False
+    assert claims.video.room == code
+    assert claims.video.can_publish_sources == [
+        "camera"
+    ]  # no microphone until the floor is theirs
 
 
 def test_the_gate_follows_the_floor(audio_client: TestClient, gate: FakeGate) -> None:

@@ -2,6 +2,7 @@
 
 import asyncio
 
+from ptt_call.agent_calls import MAX_CALLS
 from ptt_call.audio_gate import RoomAudio
 from ptt_call.room import Room
 from tests.audio_support import FakeGate
@@ -87,3 +88,11 @@ def test_the_message_needs_its_text_and_is_limited_in_size() -> None:
         except ValidationError:
             continue
         raise AssertionError(f"accepted {bad!r}")
+
+
+def test_a_meeting_has_a_budget_of_calls_and_then_she_stays_away() -> None:
+    room, _boxes, gate = meeting()
+    for number in range(MAX_CALLS + 5):
+        room.agent_calls._after = 0.0  # as if the pause between two calls had passed
+        call(room, "ana", text=f"orden {number}")
+    assert len(gate.invoked) == MAX_CALLS

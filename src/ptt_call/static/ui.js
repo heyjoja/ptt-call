@@ -20,7 +20,14 @@ export const setMode = (mode) => { $("lobby").dataset.mode = mode; };  // "choos
 // A popup for a refusal that needs the person's attention; OK closes it and puts the cursor on the code.
 export const showNotice = (text) => { $("notice-text").textContent = text; $("notice").showModal(); };
 $("notice-ok").onclick = () => { $("notice").close(); $("room").focus(); };
-export const showView = (view) => { document.body.dataset.view = view; keepAwake(view === "live"); };  // "lobby" (join form) or "live" (the meeting)
+export function showView(view) {  // "lobby" (join form) or "live" (the meeting)
+  document.body.dataset.view = view;
+  keepAwake(view === "live");
+  if (view !== "lobby") return;
+  $("spot-info").replaceChildren();  // nothing of the meeting stays hanging once you are out of it
+  $("toast").hidden = true;
+  document.body.dataset.spotlight = "off";
+}
 
 export function setChip(kind) {
   const chip = $("live-chip");
@@ -29,11 +36,11 @@ export function setChip(kind) {
 }
 
 export async function shareLink() {
-  const button = $("share");
+  const button = $("share"), text = $("share-text");
   try { await navigator.clipboard.writeText(location.href); }
   catch { return prompt(t("share.prompt"), location.href); }  // clipboard blocked: let the person copy it
-  button.textContent = t("share.copied");
-  setTimeout(() => { button.textContent = t("share"); }, 2000);
+  text.textContent = t("share.copied"); button.dataset.done = "1";  // icon only: the check is drawn in CSS, the words stay for screen readers
+  setTimeout(() => { text.textContent = t("share"); delete button.dataset.done; }, 2000);
 }
 
 const paintDate = () => {  // only the day and the short month ("13 Dic"): the date is small print beside the title

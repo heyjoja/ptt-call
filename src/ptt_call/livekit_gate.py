@@ -19,9 +19,11 @@ class LiveKitGate:
         return self._api
 
     async def set_can_publish(self, room: str, identity: str, allowed: bool) -> None:
-        sources = [api.TrackSource.MICROPHONE] if allowed else []
+        sources = [api.TrackSource.CAMERA]  # anyone may show their camera (ADR 0061)
+        if allowed:
+            sources.insert(0, api.TrackSource.MICROPHONE)
         permission = api.ParticipantPermission(
-            can_subscribe=True, can_publish=allowed, can_publish_sources=sources
+            can_subscribe=True, can_publish=True, can_publish_sources=sources
         )
         request = api.UpdateParticipantRequest(
             room=room, identity=identity, permission=permission

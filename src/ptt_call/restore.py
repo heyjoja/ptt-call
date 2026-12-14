@@ -32,5 +32,8 @@ def restore_room(hub: "Hub", code: str) -> Room | None:
     room.sessions.adopt(data.people, now)
     room.hands.order = [user for user in data.saved.hands if user in room.members]
     room.idle_since = None if room.members else now
+    room.started = now - max(
+        0.0, data.age
+    )  # the call began when the meeting was created, not when it came back
     hub.rooms[code], hub.creators[code] = room, data.creator_hash
     return room

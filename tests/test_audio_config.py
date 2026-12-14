@@ -25,7 +25,7 @@ def test_from_env_is_none_unless_all_three_are_set(
     assert AudioConfig.from_env() is None
 
 
-def test_token_only_lets_the_user_listen() -> None:
+def test_token_lets_the_user_listen_and_show_the_camera_but_not_speak() -> None:
     claims = api.TokenVerifier("devkey", SECRET).verify(
         mint_token(CFG, Member("room1", "bob"))
     )
@@ -33,7 +33,10 @@ def test_token_only_lets_the_user_listen() -> None:
     grants = claims.video
     assert (grants.room_join, grants.room) == (True, "room1")
     assert grants.can_subscribe is True
-    assert grants.can_publish is False and grants.can_publish_data is False
+    assert grants.can_publish is True and grants.can_publish_data is False
+    assert grants.can_publish_sources == [
+        "camera"
+    ]  # the floor grants the microphone (ADR 0061)
 
 
 def test_token_expires_in_about_an_hour() -> None:

@@ -16,6 +16,7 @@ from ptt_call.hub import Hub
 from ptt_call.moderation import Command
 from ptt_call.protocol import Member, clean_name
 from ptt_call.room import Room
+from ptt_call.snapshots import announce
 
 NEEDS = {  # fields each message type must carry
     "appoint": ("target",),
@@ -25,6 +26,7 @@ NEEDS = {  # fields each message type must carry
     "duplex": ("on",),
     "board": ("on",),
     "aimee": ("text",),
+    "snapshot": ("image",),
     "sig": ("q",),
     "remove": ("target",),
 }
@@ -52,7 +54,7 @@ class ClientMsg(BoardFields):
     type: Literal[
         "take", "release", "queue", "cancel", "beat", "ping", "sig",
         "appoint", "revoke", "cut", "give", "move", "remove", "limits", "duplex", "end",
-        "wb_pts", "wb_stroke", "wb_erase", "wb_undo", "cursor", "board", "aimee", "aimee_stop",
+        "wb_pts", "wb_stroke", "wb_erase", "wb_undo", "cursor", "board", "aimee", "aimee_stop", "snapshot",
     ]  # fmt: skip
     target: str | None = Field(
         default=None, max_length=100
@@ -61,6 +63,9 @@ class ClientMsg(BoardFields):
     text: str | None = Field(
         default=None, max_length=300
     )  # aimee: the command a moderator spoke
+    image: str | None = Field(
+        default=None, max_length=2_100_000
+    )  # snapshot: a JPEG in base64, about 1.5 MB at most (ADR 0063)
     turn: float | None = Field(default=None, gt=0)
     claim: float | None = Field(default=None, gt=0)
     on: bool | None = None  # duplex: open or close the microphones
@@ -88,6 +93,9 @@ async def _dispatch(room: Room, user: str, msg: ClientMsg) -> None:
     now, target = time.monotonic(), msg.target or ""
     if msg.type in ("aimee", "aimee_stop"):
         await room.agent_calls.handle(user, msg.type, msg.text or "")
+    elif msg.type == "snapshot":
+        name = room.snapshots.save(user, msg.image or "", now)
+        await announce(room, user, name, msg.target)
     elif msg.type in BOARD:
         await room.relay.act(user, msg.model_dump(exclude_none=True))
     elif msg.type == "appoint":

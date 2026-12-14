@@ -11,6 +11,7 @@ import "./offline.js";
 import "./meeting.js";
 import "./ptt.js";
 import "./board.js";
+import "./tooltips.js";
 import { startTimer } from "./render.js";
 
 startTimer();
