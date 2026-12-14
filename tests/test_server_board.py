@@ -44,6 +44,8 @@ def test_a_finished_stroke_goes_to_everybody_with_its_author_and_id(
                 3,
                 5,
                 [10, 20, 30, 40],
+                0,
+                "",
             ]
 
 
@@ -92,7 +94,7 @@ def test_somebody_who_arrives_gets_the_whole_board_once(
         until(ana, "wb_stroke")
         with client.websocket_connect(f"/ws/{room}?user=bob") as bob:
             assert until(bob, "wb_state")["strokes"] == [
-                [1, "ana", 3, 5, [10, 20, 30, 40]]
+                [1, "ana", 3, 5, [10, 20, 30, 40], 0, ""]
             ]
 
 
@@ -153,3 +155,42 @@ def test_a_stroke_can_be_far_from_the_origin_and_negative(
     with client.websocket_connect(f"/ws/{room}?user=ana") as ana:
         ana.send_json({**STROKE, "points": [-5000, 70000, -4990, 70010]})
         assert until(ana, "wb_stroke")["stroke"][4] == [-5000, 70000, -4990, 70010]
+
+
+def test_a_shape_and_a_text_are_strokes_with_a_kind(
+    client: TestClient, room: str
+) -> None:
+    stack, ana, bob = two(client, room)
+    with stack:
+        ana.send_json(
+            {**STROKE, "kind": 3}
+        )  # a circle: its centre and a point of its edge
+        ana.send_json({**STROKE, "kind": 4, "points": [5, 6], "words": "hola"})
+        shape, text = (
+            until(bob, "wb_stroke")["stroke"],
+            until(bob, "wb_stroke")["stroke"],
+        )
+    assert shape[4:] == [[10, 20, 30, 40], 3, ""]
+    assert text[4:] == [[5, 6], 4, "hola"]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"kind": 9},  # no such kind
+        {"kind": 1, "points": [1, 2, 3, 4, 5, 6]},  # a line has two ends
+        {"kind": 4, "points": [1, 2]},  # a text needs its words
+        {"kind": 4, "points": [1, 2], "words": "x" * 201},  # and not a book
+        {"kind": 4, "points": [1, 2, 3, 4], "text": "hi"},  # and one place
+        {"words": "words on a pen stroke"},  # a plain stroke has no text
+    ],
+)
+def test_malformed_shapes_and_texts_are_refused(
+    client: TestClient, room: str, bad: Msg
+) -> None:
+    stack, ana, _bob = two(client, room)
+    with stack:
+        ana.send_json({**STROKE, **bad})
+        while (msg := ana.receive_json())["type"] not in ("error", "wb_stroke"):
+            pass  # the answer is an error, or (wrongly) the stroke itself
+        assert msg["type"] == "error"

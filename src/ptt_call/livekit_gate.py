@@ -1,5 +1,7 @@
 """The real LiveKit gate (HTTP API) and the Audio bundle the app wires up (ADR 0011)."""
 
+import asyncio
+from collections.abc import Sequence
 from typing import NamedTuple, Self
 
 from livekit import api
@@ -18,10 +20,33 @@ class LiveKitGate:
             self._api = api.LiveKitAPI(self._cfg.url, self._cfg.key, self._cfg.secret)
         return self._api
 
+    screen_pause = 1.0  # seconds a person's screen source stays taken away so LiveKit ends their share (ADR 0070)
+
     async def set_can_publish(self, room: str, identity: str, allowed: bool) -> None:
-        sources = [api.TrackSource.CAMERA]  # anyone may show their camera (ADR 0061)
+        sources = [
+            api.TrackSource.CAMERA,
+            api.TrackSource.SCREEN_SHARE,
+        ]  # anyone may show their camera or screen (ADR 0061, 0069)
         if allowed:
             sources.insert(0, api.TrackSource.MICROPHONE)
+        await self._permit(room, identity, sources)
+
+    async def stop_screen(self, room: str, identity: str, may_speak: bool) -> None:
+        """End somebody's shared screen: LiveKit unpublishes a source that is no longer allowed, then it is allowed again."""
+        kept = [api.TrackSource.CAMERA]
+        if may_speak:
+            kept.insert(0, api.TrackSource.MICROPHONE)
+        await self._permit(room, identity, kept)
+        try:
+            await asyncio.sleep(self.screen_pause)
+        finally:  # never leave somebody without the right to share again
+            await asyncio.shield(
+                self._permit(room, identity, [*kept, api.TrackSource.SCREEN_SHARE])
+            )
+
+    async def _permit(
+        self, room: str, identity: str, sources: Sequence[api.TrackSource | str]
+    ) -> None:
         permission = api.ParticipantPermission(
             can_subscribe=True, can_publish=True, can_publish_sources=sources
         )

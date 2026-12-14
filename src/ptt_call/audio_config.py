@@ -36,14 +36,15 @@ def _bitrate() -> int:
 
 
 def mint_token(cfg: AudioConfig, who: Member, role: str = "participant") -> str:
-    """Everyone joins LiveKit able to show a camera but not to speak; the server grants the microphone to the speaker alone."""
+    """Everyone joins LiveKit able to show a camera or a screen but not to speak; the server grants the microphone to the speaker alone."""
     grants = api.VideoGrants(
         room_join=True,
         room=who.room,
         can_publish=True,
         can_publish_sources=[
-            "camera"
-        ],  # the microphone comes with the floor (ADR 0061)
+            "camera",
+            "screen_share",
+        ],  # the microphone comes with the floor (ADR 0061, 0069)
         can_subscribe=True,
         can_publish_data=False,
     )

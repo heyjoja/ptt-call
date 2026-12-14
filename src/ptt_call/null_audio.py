@@ -25,5 +25,8 @@ class NullAudio:
     async def tag(self, user: str, role: str) -> None:
         return None
 
+    async def stop_screen(self, user: str) -> bool:
+        return False
+
     async def end(self) -> None:
         return None

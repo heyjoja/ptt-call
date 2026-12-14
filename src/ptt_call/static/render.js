@@ -5,6 +5,7 @@ import { renderModeration } from "./moderation.js";
 import { renderRoster } from "./roster.js";
 import { renderStage } from "./stage.js";
 import { renderBoardMode } from "./board_mode.js";
+import { renderPoll } from "./poll.js";
 import { renderAimeeAsk } from "./aimee_ask.js";
 import { paintAvatar } from "./ui.js";
 import { syncMic, micReady, micFailed } from "./audio.js";
@@ -21,20 +22,21 @@ const MSG = {  // what to tell the person about an event, by message key
   forbidden: "msg.forbidden",
   ended: "msg.ended",
   aimee: "msg.aimee",
+  screen_stopped: "msg.screenStopped",
 };
-function talkLabel(m) {  // [words, only an instruction (those vanish once learned), longer description when the words are short]
+function talkLabel(m) {  // [words, only an instruction (those vanish once learned), longer description when the words are short, wordless: shown as the icon alone]
   if (m.duplex) return duplexLabel();
   const { holder, pending } = state.mine;
   const travelling = state.pressed && state.waitingSince && Date.now() - state.waitingSince > WAITING_MS;
-  if (travelling && !holder && !pending) return [t("talk.waiting"), false, t("talk.waitingServer")];  // a slow link: the press is still travelling
+  if (travelling && !holder && !pending) return [t("talk.waiting"), false, t("talk.waitingServer"), true];  // a slow link: the press is still travelling
   if (holder && state.pressed) {  // I hold the floor and my finger is (or just was) on the button (ADR 0019)
     if (micFailed()) return [t("talk.micProblemHold"), false];
     if (state.tail) return [t("talk.finishing"), false];
-    return micReady() ? [t("talk.speakNow"), false] : [t("talk.waiting"), false, t("talk.waitingMic")];
+    return micReady() ? [t("talk.speakNow"), false] : [t("talk.waiting"), false, t("talk.waitingMic"), true];
   }
   if (pending) return [t("talk.yourTurn"), false];
   const waiting = !holder && (m.queue.length > 0 || m.pending);
-  return waiting ? [t("talk.waiting"), false, t("talk.waitingQueue")] : [t("talk.hold") + spaceHint("hold"), true];
+  return waiting ? [t("talk.waiting"), false, t("talk.waitingQueue"), true] : [t("talk.hold") + spaceHint("hold"), true];
 }
 
 function renderPtt(m) {
@@ -44,13 +46,14 @@ function renderPtt(m) {
   $("ptt").classList.toggle("preparing", talking && !micReady() && !micFailed());
   $("ptt").classList.toggle("aura", Boolean(m.duplex ? state.micOpen : state.pressed));  // pressed: the glow does not wait for the floor
   $("ptt").classList.toggle("turn", pending);
-  const [words, instruction, description] = talkLabel(m);
+  const [words, instruction, description, wordless] = talkLabel(m);
   $("ptt").textContent = words;
   $("ptt").title = description || words;  // "Waiting…" on the button, what it is waiting for one hover or one screen reader away
   $("ptt").setAttribute("aria-label", description || words);
   $("ptt").classList.toggle("brief", Boolean(description));
   $("ptt").classList.toggle("learned", state.learned);
   $("ptt").classList.toggle("icon-only", state.learned && instruction);
+  $("ptt").classList.toggle("wordless", Boolean(wordless));  // "Waiting…" is never shown: the words stay for screen readers and the tooltip (ADR 0078)
   $("ptt").classList.toggle("blink", shouldBlink(m));
   $("queue-count").textContent = m.queue.length || "";  // the number on the "Floor queue" tab (phones)
   const waiting = queued || pending;
@@ -87,6 +90,7 @@ export function render(m) {
   renderStage(m);
   renderDuplex(m);
   renderBoardMode(m);
+  renderPoll(m);
   renderAimeeAsk(m);
   renderRoster(m);
   paintAvatar($("me-avatar"), me()).hidden = false;

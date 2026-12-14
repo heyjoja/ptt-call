@@ -21,8 +21,9 @@ def test_a_joiner_receives_credentials_that_cannot_speak(
     assert claims.identity == "bob" and claims.video is not None
     assert claims.video.room == code
     assert claims.video.can_publish_sources == [
-        "camera"
-    ]  # no microphone until the floor is theirs
+        "camera",
+        "screen_share",
+    ]  # no microphone until the floor is theirs (ADR 0069: the screen too)
 
 
 def test_the_gate_follows_the_floor(audio_client: TestClient, gate: FakeGate) -> None:

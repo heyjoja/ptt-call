@@ -44,3 +44,35 @@ def test_a_failing_disk_is_logged_and_the_board_carries_on(tmp_path: Path) -> No
     assert sqlite3.connect(tmp_path / "abc" / "whiteboard.sqlite").execute(
         "SELECT COUNT(*) FROM strokes"
     ).fetchone() == (0,)
+
+
+def test_a_shape_and_a_text_come_back_with_their_kind(tmp_path: Path) -> None:
+    board = Whiteboard(BoardStore.at(tmp_path, "abc"))
+    circle = board.add("ana", Draft(1, 4, (5, 5, 9, 5), kind=3))
+    words = board.add("ana", Draft(2, 6, (7, 8), kind=4, text="hola"))
+    board.close()
+    again = Whiteboard(BoardStore.at(tmp_path, "abc"))
+    assert again.state() == [circle, words]
+    again.close()
+
+
+def test_a_board_saved_before_shapes_existed_opens_and_keeps_its_strokes(
+    tmp_path: Path,
+) -> None:
+    folder = tmp_path / "old"
+    folder.mkdir()
+    conn = sqlite3.connect(folder / "whiteboard.sqlite")
+    conn.executescript(
+        """CREATE TABLE strokes (id INTEGER PRIMARY KEY, user TEXT NOT NULL, color INTEGER NOT NULL,
+        width INTEGER NOT NULL, points TEXT NOT NULL, erased INTEGER NOT NULL DEFAULT 0);
+        INSERT INTO strokes VALUES (1, 'ana', 2, 6, '[1, 2, 3, 4]', 0);"""
+    )
+    conn.commit()
+    conn.close()
+    board = Whiteboard(BoardStore.at(tmp_path, "old"))
+    (old,) = board.state()
+    assert (old.points, old.kind, old.text) == ((1, 2, 3, 4), 0, "")
+    assert board.add(
+        "ana", Draft(1, 4, (0, 0, 5, 5), kind=1)
+    )  # and new ones can be written
+    board.close()

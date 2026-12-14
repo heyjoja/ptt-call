@@ -1,0 +1,56 @@
+/* Polls (ADR 0073): the spotlight becomes a live bar chart; beside a shared screen it shares the main panel with it. */
+:root { --m: clamp(14px, 2.4vw, 34px); }  /* the side margin of the main panel's content */
+.poll-view { display: none; flex-direction: column; gap: 18px; overflow: auto; padding: 26px 30px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }
+.poll-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.poll-head h2 { font-size: clamp(20px, 3vh, 28px); overflow-wrap: anywhere; }
+.poll-status { flex: none; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e3f4ec; color: #1b7a50; }
+.poll-status.closed { background: #eef0f5; color: var(--muted); }
+.poll-options { display: grid; gap: 12px; }
+.poll-option { position: relative; display: grid; grid-template-columns: minmax(80px, 28%) minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; background: var(--panel); text-align: left; font-size: 15px; border: 2px solid transparent; }
+.poll-option:not(:disabled) { cursor: pointer; }
+.poll-option:not(:disabled):hover { border-color: var(--blue-soft); }
+.poll-option:disabled { opacity: 1; cursor: default; }
+.poll-option.mine { border-color: var(--blue); }  /* your own choice: seen by you, by nobody else */
+.poll-label { overflow-wrap: anywhere; font-weight: 600; }
+.poll-bar { height: 16px; border-radius: 8px; background: #dfe5f3; overflow: hidden; }
+.poll-bar i { display: block; height: 100%; border-radius: 8px; background: var(--blue); transition: width .35s ease; }
+.poll-count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.poll-foot { display: grid; gap: 6px; }
+.poll-total { font-weight: 600; }
+.poll-note { color: var(--muted); font-size: 13px; }
+.poll-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.poll-actions .ghost { padding: 8px 18px; }
+
+#poll-dialog { width: min(520px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 22px; box-shadow: 0 20px 60px rgba(20, 30, 60, .25); }
+#poll-dialog::backdrop { background: rgba(20, 23, 31, .4); }
+#poll-form { display: grid; gap: 12px; }
+.poll-field { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
+#poll-options { display: grid; gap: 8px; list-style: none; }
+.poll-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.poll-row .ghost { padding: 6px 12px; }
+.poll-error { color: var(--red); font-size: 13px; min-height: 1em; }
+.poll-buttons { display: flex; justify-content: flex-end; gap: 10px; }
+.poll-buttons button { padding: 10px 22px; }
+.tab[data-tab="poll"] { display: none; }
+body[data-poll="on"] .tab[data-tab="poll"] { display: inline-flex; }
+
+@media (min-width: 761px) {
+  .tab[data-tab="poll"] { display: none !important; }  /* the tabs are for phones */
+  body[data-poll="on"] .poll-view { display: flex; position: absolute; z-index: 1; inset: var(--head, 96px) var(--m) calc(var(--lift, 96px) + var(--cards, 0px) + 12px); }  /* it ends above the people's cards: they never cover it */
+  body[data-poll="on"] .main-scroll > .roster { z-index: 6; }  /* the people stay over it */
+  body[data-poll="on"] .roster .tile.spot { display: none; }  /* the poll is the spotlight */
+  body[data-poll="on"] #stage-live > :not(.call-time) { visibility: hidden; }  /* what the poll covers must not show through its edges */
+  body[data-poll="on"] .board { display: none; }  /* the poll takes the whiteboard's place while it is open */
+  /* With a shared screen too: the poll on the left, the screen on the right, the line between them draggable (ADR 0072). */
+  body[data-poll="on"][data-screen="on"] .poll-view { right: calc(var(--m) + (100% - 2 * var(--m)) * (100 - var(--split, 50)) / 100 + 7px); }
+  body[data-poll="on"][data-screen="on"] .screen-view { display: block; position: absolute; z-index: 1; inset: var(--head, 96px) var(--m) clamp(12px, 3vh, 30px) calc(var(--m) + (100% - 2 * var(--m)) * var(--split, 50) / 100 + 7px); }
+  body[data-poll="on"][data-screen="on"] .split-grip { display: grid; position: absolute; z-index: 3; top: var(--head, 96px); bottom: clamp(12px, 3vh, 30px); left: calc(var(--m) + (100% - 2 * var(--m)) * var(--split, 50) / 100 - 7px); width: 14px; place-items: center; cursor: grab; touch-action: none; border-radius: 7px; }
+  body[data-poll="on"][data-screen="on"] .app { grid-template-columns: 92px minmax(0, 1fr); }  /* both at once: no right panel */
+  body[data-poll="on"][data-screen="on"] .side { display: none; }
+}
+@media (max-width: 760px) {
+  body[data-view="live"][data-tab="poll"] .poll-view { display: flex; height: calc(100dvh - 260px); min-height: 240px; padding: 18px; }  /* a phone shows the poll on its own tab */
+  body[data-view="live"][data-tab="poll"] :is(#stage-live, .roster, .side, .board) { display: none; }
+  .poll-option { grid-template-columns: minmax(0, 1fr) auto; }
+  .poll-option .poll-bar { grid-column: 1 / -1; grid-row: 2; }
+}

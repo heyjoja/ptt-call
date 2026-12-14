@@ -10,27 +10,28 @@ from pydantic import BaseModel, Field, model_validator
 from starlette.websockets import WebSocketDisconnected
 
 from ptt_call.admission import Admitted, admit
-from ptt_call.audio_config import mint_token
 from ptt_call.board_msg import BOARD, BOARD_NEEDS, BoardFields
 from ptt_call.hub import Hub
 from ptt_call.moderation import Command
+from ptt_call.notes_msg import NOTES, NOTES_NEEDS, NotesFields
+from ptt_call.poll_msg import POLL, POLL_NEEDS, PollFields
 from ptt_call.protocol import Member, clean_name
 from ptt_call.room import Room
+from ptt_call.session_send import send_arrival
 from ptt_call.snapshots import announce
 
-NEEDS = {  # fields each message type must carry
-    "appoint": ("target",),
-    "revoke": ("target",),
-    "give": ("target",),
+NEEDS: dict[str, tuple[str, ...]] = {  # fields each message type must carry
+    **dict.fromkeys(
+        ("appoint", "revoke", "give", "remove", "stop_screen"), ("target",)
+    ),
     "move": ("target", "index"),
     "duplex": ("on",),
     "board": ("on",),
     "aimee": ("text",),
     "snapshot": ("image",),
     "sig": ("q",),
-    "remove": ("target",),
 }
-MODERATION = {"cut", "give", "move", "remove", "limits", "duplex", "board"}
+MODERATION = {"cut", "give", "move", "remove", "limits", "duplex", "board", "stop_screen"}  # fmt: skip
 
 
 class JoinParams(BaseModel):
@@ -50,11 +51,12 @@ def member(
     )
 
 
-class ClientMsg(BoardFields):
+class ClientMsg(BoardFields, PollFields, NotesFields):
     type: Literal[
         "take", "release", "queue", "cancel", "beat", "ping", "sig",
         "appoint", "revoke", "cut", "give", "move", "remove", "limits", "duplex", "end",
-        "wb_pts", "wb_stroke", "wb_erase", "wb_undo", "cursor", "board", "aimee", "aimee_stop", "snapshot",
+        "wb_pts", "wb_stroke", "wb_erase", "wb_undo", "cursor", "board", "aimee", "aimee_stop", "snapshot", "stop_screen",
+        "poll_open", "poll_close", "poll_hide", "poll_vote", "poll_me", "notes_set",
     ]  # fmt: skip
     target: str | None = Field(
         default=None, max_length=100
@@ -81,7 +83,7 @@ class ClientMsg(BoardFields):
 
     @model_validator(mode="after")
     def _has_what_the_message_needs(self) -> Self:
-        needs = NEEDS.get(self.type) or BOARD_NEEDS.get(self.type, ())
+        needs = (NEEDS | BOARD_NEEDS | POLL_NEEDS | NOTES_NEEDS).get(self.type, ())
         if any(getattr(self, f) is None for f in needs):
             raise ValueError("missing field")
         if self.type == "limits" and self.turn is None and self.claim is None:
@@ -96,6 +98,10 @@ async def _dispatch(room: Room, user: str, msg: ClientMsg) -> None:
     elif msg.type == "snapshot":
         name = room.snapshots.save(user, msg.image or "", now)
         await announce(room, user, name, msg.target)
+    elif msg.type in NOTES:
+        await room.notes_relay.act(user, msg.model_dump(exclude_none=True))
+    elif msg.type in POLL:
+        await room.poll_relay.act(user, msg.model_dump(exclude_none=True))
     elif msg.type in BOARD:
         await room.relay.act(user, msg.model_dump(exclude_none=True))
     elif msg.type == "appoint":
@@ -138,39 +144,6 @@ async def _pump(ws: WebSocket, room: Room, user: str) -> None:
         await _dispatch(room, user, msg)
 
 
-async def _send_audio(hub: Hub, ws: WebSocket, who: Member) -> None:
-    if hub.audio:
-        role = hub.rooms[who.room].roles.by_user.get(who.user, "participant")
-        token = mint_token(hub.audio.cfg, who, role)
-        cfg = hub.audio.cfg
-        await ws.send_json(
-            {"type": "audio", "url": cfg.url, "token": token, "bitrate": cfg.bitrate}
-        )
-
-
-async def _send_session(ws: WebSocket, admitted: Admitted) -> None:
-    if admitted.fresh:
-        message = {
-            "type": "session",
-            "resume": admitted.resume,
-            "grace": admitted.room.grace,
-            "beat": admitted.room.signals.beat,
-        }
-        await ws.send_json(message)
-
-
-async def _send_signals(ws: WebSocket, room: Room) -> None:
-    """Everyone's level, once, for someone who just arrived; after this only changes are sent."""
-    if levels := room.signals.levels(time.monotonic()):
-        await ws.send_json({"type": "signal", "levels": levels})
-
-
-async def _send_board(ws: WebSocket, room: Room) -> None:
-    """Everything drawn so far, once, for someone who just arrived or came back (nothing when the board is empty)."""
-    if strokes := room.board.state():
-        await ws.send_json({"type": "wb_state", "strokes": strokes})
-
-
 async def _depart(admitted: Admitted, user: str) -> None:
     """A session client keeps its place for the grace period; any other leaves at once."""
     now = time.monotonic()
@@ -185,10 +158,7 @@ async def serve(hub: Hub, ws: WebSocket, who: Member) -> None:
     if admitted is None:
         return
     try:
-        await _send_session(ws, admitted)
-        await _send_audio(hub, ws, who)
-        await _send_signals(ws, admitted.room)
-        await _send_board(ws, admitted.room)
+        await send_arrival(hub, ws, admitted, who)
         await _pump(ws, admitted.room, who.user)
     except (
         WebSocketDisconnect,

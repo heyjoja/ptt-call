@@ -20,13 +20,28 @@ class BoardStore:
         """Open the meeting's board file, creating it (and the folder) when it is not there yet."""
         folder = folder_for(root, code)
         folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-        return cls(connect(folder / BOARD_FILE, BOARD_SCHEMA))
+        conn = connect(folder / BOARD_FILE, BOARD_SCHEMA)
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(strokes)")}
+        if (
+            "kind" not in columns
+        ):  # a board saved before shapes and texts existed: all pen strokes
+            with conn:
+                conn.execute(
+                    "ALTER TABLE strokes ADD COLUMN kind INTEGER NOT NULL DEFAULT 0"
+                )
+                conn.execute(
+                    "ALTER TABLE strokes ADD COLUMN text TEXT NOT NULL DEFAULT ''"
+                )
+        return cls(conn)
 
     def load(self) -> list[Stroke]:
         rows = self._conn.execute(
-            "SELECT id, user, color, width, points FROM strokes WHERE erased = 0 ORDER BY id"
+            "SELECT id, user, color, width, points, kind, text FROM strokes WHERE erased = 0 ORDER BY id"
         )
-        return [Stroke(i, u, c, w, tuple(json.loads(p))) for i, u, c, w, p in rows]
+        return [
+            Stroke(i, u, c, w, tuple(json.loads(p)), k, x)
+            for i, u, c, w, p, k, x in rows
+        ]
 
     def next_id(self) -> int:
         """Past every id ever used, erased ones too, so an id is never given twice."""
@@ -38,8 +53,8 @@ class BoardStore:
 
     def save(self, stroke: Stroke) -> None:
         self._write(
-            "INSERT INTO strokes (id, user, color, width, points) VALUES (?, ?, ?, ?, ?)",
-            (*stroke[:4], json.dumps(stroke.points)),
+            "INSERT INTO strokes (id, user, color, width, points, kind, text) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (*stroke[:4], json.dumps(stroke.points), stroke.kind, stroke.text),
         )
 
     def drop(self, stroke_id: int) -> None:

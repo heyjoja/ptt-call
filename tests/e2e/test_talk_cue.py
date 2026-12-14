@@ -39,7 +39,7 @@ def test_the_floor_and_the_audio_last_through_the_release_tail(duo: Duo) -> None
     start_talking(ana, bob)
     before = hear(bob)[0]["bytes"]
     ana.release()
-    ana.page.wait_for_timeout(250)  # inside the tail
+    ana.page.wait_for_timeout(60)  # inside the tail (at least 150 ms, ADR 0078)
     assert "Finishing" in ana.view()["ptt"] and bob.view()["holder"] == "ana"
     assert hear(bob)[0]["bytes"] > before  # the last words are still going out
     assert (
@@ -51,7 +51,7 @@ def test_pressing_again_during_the_tail_keeps_the_turn(duo: Duo) -> None:
     ana, bob = duo
     start_talking(ana, bob)
     ana.release()
-    ana.page.wait_for_timeout(250)
+    ana.page.wait_for_timeout(60)  # inside the shortest tail
     ana.press()  # changed my mind: still talking
     ana.page.wait_for_timeout(1500)  # well past the end of the first tail
     assert bob.view()["holder"] == "ana" and "Speak now" in ana.view()["ptt"]

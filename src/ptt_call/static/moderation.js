@@ -1,5 +1,5 @@
 // Moderator controls. The server re-checks every action (ADR 0010); hiding buttons is only UX.
-import { $, me, send, actionButton } from "./state.js";
+import { $, me, send, state, actionButton } from "./state.js";
 import { t } from "./i18n.js";
 
 const isMod = (m) => ["main", "moderator"].includes(m.roles[me()]);
@@ -11,6 +11,7 @@ export function memberActions(m, user) {
   if (isMod(m) && !m.duplex && user !== m.holder && user !== m.pending) buttons.push(actionButton(t("act.give"), { action: "give", target: user }, t("tip.give", { name: user })));
   if (isMain(m) && !m.roles[user]) buttons.push(actionButton(t("act.appoint"), { action: "appoint", target: user }, t("tip.appoint", { name: user })));
   if (isMain(m) && m.roles[user] === "moderator") buttons.push(actionButton(t("act.revoke"), { action: "revoke", target: user }, t("tip.revoke", { name: user })));
+  if (isMod(m) && user !== me() && state.sharing.has(user)) buttons.push(actionButton(t("act.stopScreen"), { action: "stop_screen", target: user }, t("tip.stopScreen", { name: user })));  // their screen is up: a moderator can end it (ADR 0070)
   return buttons;
 }
 

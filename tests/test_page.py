@@ -55,7 +55,9 @@ def test_every_static_script_is_served(client: TestClient) -> None:
 
 def test_page_does_not_load_the_audio_library_up_front() -> None:
     """It is fetched when a meeting with audio is joined (ADR 0031), not on every visit."""
-    assert "livekit-client" not in PAGE.read_text()
+    assert (
+        "livekit-client.umd" not in PAGE.read_text()
+    )  # the import map names the module, it loads nothing (ADR 0076)
 
 
 def test_the_stylesheets_and_fonts_the_page_uses_are_served(client: TestClient) -> None:

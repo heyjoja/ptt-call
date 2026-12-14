@@ -4,7 +4,7 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, Field, model_validator
 
-from ptt_call.whiteboard import COLORS, LIMIT
+from ptt_call.whiteboard import COLORS, LIMIT, MAX_TEXT, SHAPES, TEXT
 
 BOARD = {"wb_pts", "wb_stroke", "wb_erase", "wb_undo", "cursor"}
 BOARD_NEEDS = {
@@ -21,6 +21,12 @@ class BoardFields(BaseModel):
     )  # x0, y0, x1, y1, ...
     color: int | None = Field(default=None, ge=0, lt=COLORS)
     width: int | None = Field(default=None, ge=1, le=24)
+    kind: int | None = Field(
+        default=None, ge=0, le=TEXT
+    )  # pen, line, rectangle, circle or text (ADR 0068)
+    words: str | None = Field(
+        default=None, min_length=1, max_length=MAX_TEXT
+    )  # kind text: what it says
     x: int | None = Field(default=None, ge=-LIMIT, le=LIMIT)
     y: int | None = Field(default=None, ge=-LIMIT, le=LIMIT)
 
@@ -28,4 +34,15 @@ class BoardFields(BaseModel):
     def _points_come_in_pairs(self) -> Self:
         if self.points is not None and len(self.points) % 2:
             raise ValueError("points come in x, y pairs")
+        return self
+
+    @model_validator(mode="after")
+    def _a_shape_or_a_text_has_what_it_needs(self) -> Self:
+        count = len(self.points or ())
+        if self.kind in SHAPES and count != 4:
+            raise ValueError("a shape has four numbers")
+        if self.kind == TEXT and (count != 2 or self.words is None):
+            raise ValueError("a text has one place and its words")
+        if self.kind != TEXT and self.words is not None:
+            raise ValueError("only a text has words")
         return self

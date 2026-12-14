@@ -28,6 +28,7 @@ def test_allowing_sends_publish_permission_for_the_microphone_and_the_camera(
     assert list(request.permission.can_publish_sources) == [
         api.TrackSource.MICROPHONE,
         api.TrackSource.CAMERA,
+        api.TrackSource.SCREEN_SHARE,
     ]
 
 
@@ -35,7 +36,10 @@ def test_denying_keeps_the_camera_but_not_the_microphone(gate: LiveKitGate) -> N
     asyncio.run(gate.set_can_publish("r1", "ana", False))
     permission = FakeAPI.created[0].room.requests[0].permission
     assert permission.can_publish is True and permission.can_subscribe is True
-    assert list(permission.can_publish_sources) == [api.TrackSource.CAMERA]
+    assert list(permission.can_publish_sources) == [
+        api.TrackSource.CAMERA,
+        api.TrackSource.SCREEN_SHARE,
+    ]
 
 
 def test_one_shared_client_is_reused_and_closed_on_shutdown(gate: LiveKitGate) -> None:

@@ -4,7 +4,7 @@ import { board, addStroke, rebuild, repaint } from "./board_state.js";
 import { moveCursor } from "./cursors.js";
 import { t } from "./i18n.js";
 
-const toStroke = ([id, user, color, width, points]) => ({ id, user, color, width, points });
+const toStroke = ([id, user, color, width, points, kind, text]) => ({ id, user, color, width, points, kind, text });
 
 function onStroke(stroke) {
   addStroke(stroke);

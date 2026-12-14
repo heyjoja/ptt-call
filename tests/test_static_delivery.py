@@ -74,7 +74,9 @@ def test_every_app_module_is_preloaded_so_they_download_side_by_side(
 
 def test_the_audio_library_is_not_part_of_the_page(client: TestClient) -> None:
     html = client.get("/").text
-    assert "livekit-client" not in html  # only the small loader module is preloaded
+    assert (
+        "livekit-client.umd" not in html
+    )  # only the small loader module is preloaded; the import map of ADR 0076 loads nothing
 
 
 def test_the_service_worker_has_a_version_and_the_app_shell_but_not_the_audio_library(

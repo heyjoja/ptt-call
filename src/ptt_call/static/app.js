@@ -12,6 +12,8 @@ import "./meeting.js";
 import "./ptt.js";
 import "./board.js";
 import "./tooltips.js";
+import "./split.js";
+import "./side_tabs.js";
 import { startTimer } from "./render.js";
 
 startTimer();

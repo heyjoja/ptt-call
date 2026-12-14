@@ -109,6 +109,21 @@ class RoomAudio:
         if self._speaker == user:
             self._speaker = None
 
+    async def stop_screen(self, user: str) -> bool:
+        """End a person's shared screen (ADR 0070); they keep the right to speak if they had it, and may share again."""
+        may_speak = user == self._speaker or user in self._opened
+        try:
+            async with asyncio.timeout(
+                self.call_timeout * 4
+            ):  # the gate waits a moment before giving the screen back
+                await self._gate.stop_screen(self._room, user, may_speak)
+        except Exception as error:  # noqa: BLE001 - a moderator's action must never break the meeting
+            log.warning(
+                "could not stop the screen of %s in %s: %r", user, self._room, error
+            )
+            return False
+        return True
+
     async def invoke(self, name: str, command: str) -> bool:
         """Call the voice agent for one command (ADR 0057). False when LiveKit would not take it."""
         return await self._best_effort(

@@ -7,6 +7,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from ptt_call.floor import Event
+from ptt_call.notes_store import NotesStore
+from ptt_call.poll_store import PollStore
 from ptt_call.store_db import FILE, VERSION, connect, folder_for, stamp
 from ptt_call.store_people import People
 from ptt_call.store_types import Limits, NewMeeting, Person, Restored, Saved
@@ -123,6 +125,14 @@ class MeetingStore(People):
             "INSERT INTO queue (kind, position, user) VALUES ('hands', ?, ?)",
             enumerate(saved.hands),
         )
+
+    def notes_store(self) -> NotesStore:
+        """The notes live in the same file (ADR 0074)."""
+        return NotesStore(self._conn)
+
+    def poll_store(self) -> PollStore:
+        """The polls live in the same file (ADR 0073)."""
+        return PollStore(self._conn)
 
     def close(self) -> None:
         self._conn.close()

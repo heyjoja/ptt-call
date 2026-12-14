@@ -13,6 +13,7 @@ export const state = {
   micOpen: false,  // open-microphone mode: my microphone is on (ADR 0028)
   tail: null,  // timer of the release tail (ADR 0019); null when not releasing
   last: null,  // last snapshot drawn
+  sharing: new Set(),  // names whose screen is shared right now (ADR 0069), so a moderator can be offered a stop button
   drop: () => {},  // gives up on a silent connection and reconnects; connection.js sets it
   refresh: () => {},  // redraws the talk button; render.js sets it
 };
