@@ -108,3 +108,8 @@ body .roster .tile.speaking .art, body[data-spotlight="on"] .roster .tile.speaki
   body:not([data-board="on"]) .main-scroll > .stage { padding-bottom: calc(var(--lift, 24px) + var(--cards, 0px) + 12px); }
   body[data-spotlight="on"] .tile.spot .art { padding-bottom: calc(var(--lift, 24px) + var(--cards, 0px)); }
 }
+@media (min-width: 761px) {  /* many people: the row of cards scrolls sideways instead of running off the panel (ADR 0079) */
+  body:not([data-spotlight="on"]) .main-scroll > .roster { max-width: calc(100% - 40px); }
+  body:not([data-spotlight="on"]) .main-scroll > .roster .tiles { overflow-x: auto; padding: 22px 22px 26px; margin: -22px -22px -26px; scrollbar-width: thin; }  /* the padding keeps the glow from being cut at the edges */
+  .main-scroll > .roster .tile { flex: 0 0 112px; }  /* a card keeps its size: it never shrinks to fit */
+}

@@ -78,6 +78,7 @@ function tile(m, u) {
   if (video) { art.prepend(video); art.classList.add("has-video"); }
   const li = el("li", "", { className: "tile " + code, tabIndex: 0 });
   li.dataset.user = u;
+  li.title = u === me() ? `${u} (${t("you")})` : u;  // who is this card? the name in full, on hover (ADR 0064)
   li.style.setProperty("--hue", hue(u));
   li.classList.toggle("picked", u === picked);
   li.classList.toggle("spot", spot);
@@ -127,3 +128,10 @@ export function renderRoster(m) {
   placeCards();
   renderPerson(m);
 }
+
+$("members").addEventListener("wheel", (event) => {  // a mouse wheel scrolls the row of cards sideways (ADR 0079)
+  const row = event.currentTarget;
+  if (row.scrollWidth <= row.clientWidth || event.deltaX || !event.deltaY) return;  // nothing to scroll, or the touchpad already scrolls sideways
+  row.scrollLeft += event.deltaY;
+  event.preventDefault();
+}, { passive: false });

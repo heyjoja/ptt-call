@@ -47,6 +47,8 @@
 - With the board on, the board lives inside the big stage card (the speaker is a row on top of it) instead of a small block under a strip, and its toolbar is always one line that scrolls sideways (it used to wrap onto several lines on a phone).
 - While the board is on, the participants move from big tiles in the middle to small round avatars at the top of the right panel, so many more fit (ADR 0046); clicking a circle opens a card with the full name, role and the moderator's actions for that person. The big stage became a thin strip above the board (who has the floor, timer, sound button).
 ### Fixed
+- With many people the cards at the bottom of the call ran off the panel and the hidden ones could not be reached; the row now scrolls sideways (also with a mouse wheel) and keeps each card its size (ADR 0079).
+- Hovering a person's card shows their name in full ("Ana (you)" for yours), so it is clear who is connected even when the name on the card is cut short.
 - Leaving a meeting (ending it, being removed, or a meeting that closes) no longer leaves its code in the address bar: the page goes back to `/`, so a reload does not try to join it again.
 - The people's cards no longer sit over the words of the stage ("The floor is free", who is speaking) or a spotlight picture: the stage and the spotlight leave room for the tallest card and their text moves up (ADR 0060).
 - Aimee's typing pop-up (and a poll pop-up) stayed open after the call was closed; going back to the join form now closes them.
