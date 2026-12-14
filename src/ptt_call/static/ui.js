@@ -2,6 +2,11 @@
 import { stopChecks } from "./devices.js";
 import { closeAimeeAsk } from "./aimee_ask.js";
 import { clearAbout } from "./about.js";
+import { resetPoll } from "./poll.js";
+import { resetNotes } from "./notes.js";
+import { renderBoardMode } from "./board_mode.js";
+import { setTab } from "./tabs.js";
+import { clearSession } from "./session.js";
 import { $, state } from "./state.js";
 import { lang, onLanguage, t } from "./i18n.js";
 import { keepAwake } from "./wakelock.js";
@@ -21,8 +26,18 @@ export function paintAvatar(node, name) {
 export const avatar = (name) => paintAvatar(Object.assign(document.createElement("span"), { className: "avatar" }), name);
 export const setMode = (mode) => { $("lobby").dataset.mode = mode; };  // "choose" (join or create) or "create" (the rules form)
 // A popup for a refusal that needs the person's attention; OK closes it and puts the cursor on the code.
-export const showNotice = (text) => { $("notice-text").textContent = text; $("notice").showModal(); };
-$("notice-ok").onclick = () => { $("notice").close(); $("room").focus(); };
+let missing = null;  // the code of the meeting the notice is about
+export const showNotice = (text, code) => { $("notice-text").textContent = text; missing = code || null; $("notice").showModal(); };
+$("notice-ok").onclick = () => {
+  $("notice").close();
+  if (missing) {  // a meeting that does not exist: its address and its saved place go, so the notice never comes back (ADR 0082)
+    clearSession(missing);
+    $("room").value = "";
+    history.replaceState(null, "", "/" + location.search);
+    missing = null;
+  }
+  $("room").focus();
+};
 export function showView(view) {  // "lobby" (join form) or "live" (the meeting)
   const was = document.body.dataset.view;
   document.body.dataset.view = view;
@@ -33,6 +48,10 @@ export function showView(view) {  // "lobby" (join form) or "live" (the meeting)
   state.last = null;  // nothing of the last meeting is kept
   closeAimeeAsk();
   clearAbout();
+  resetPoll();  // nothing of the meeting is left on the page: not its poll, its notes, its whiteboard mode or its tab
+  resetNotes();
+  renderBoardMode({ board: false, roles: {} });
+  setTab("meeting");
   if ($("poll-dialog").open) $("poll-dialog").close();  // and no pop-up is left over
   $("spot-info").replaceChildren();  // nothing of the meeting stays hanging once you are out of it
   $("toast").hidden = true;

@@ -50,6 +50,9 @@
 - With the board on, the board lives inside the big stage card (the speaker is a row on top of it) instead of a small block under a strip, and its toolbar is always one line that scrolls sideways (it used to wrap onto several lines on a phone).
 - While the board is on, the participants move from big tiles in the middle to small round avatars at the top of the right panel, so many more fit (ADR 0046); clicking a circle opens a card with the full name, role and the moderator's actions for that person. The big stage became a thin strip above the board (who has the floor, timer, sound button).
 ### Fixed
+- The tabs of the right panel (Queue, Agenda, Notes, Rules) take the full width of the panel instead of a bar narrower than its content.
+- Leaving a call left parts of it on the page: a poll that was open, the old notes (they could show in the next meeting), the title, the agenda and the whiteboard mode. Going back to the join form now clears them all (ADR 0082).
+- A meeting that no longer exists no longer shows up in the address, or briefly as a meeting, while the page tries to rejoin it; and after OK on the "meeting not found" notice the address is clean, the saved place is forgotten and the code field is emptied, so the notice does not return on a reload.
 - A link to a meeting that does not exist keeps its address after the "not found" notice again (the address reset to `/` added earlier now applies only to a meeting that was really entered). Found by the E2E run.
 - Closing the right panel no longer throws the buttons of the header under the call-time tab: the header keeps the room for the tab (150 px) with the panel closed too.
 - With many people the cards at the bottom of the call ran off the panel and the hidden ones could not be reached; the row now scrolls sideways (also with a mouse wheel) and keeps each card its size (ADR 0079).

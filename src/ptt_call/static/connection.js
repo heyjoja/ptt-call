@@ -83,7 +83,7 @@ function onClose(ev, code, user, opened) {
     stopEntering();  // refused: nobody waits behind an animation to read why
     const never = t("close.never");  // the handshake itself failed
     showView("lobby");  // back to the form, so the person can fix the name or the code
-    if (ev.code === 4404) showNotice(t("notice.text", { code }));
+    if (ev.code === 4404) showNotice(t("notice.text", { code }), code);
     return setConnected(false, CLOSED[ev.code] ? t(CLOSED[ev.code]) : opened ? t("status.disconnected") : never);
   }
   scheduleRetry(code, user);
@@ -96,8 +96,13 @@ export function connect(rawCode, rawUser) {
   setBeat(loadSession(code)?.beat);  // a refresh keeps the period the server asked for
   const ws = (state.ws = new WebSocket(wsUrl(code, user)));
   let opened = false;
-  ws.onopen = () => { opened = true; resetBoard(); dropAllCursors(); retry.count = 0; retry.giveUpAt = 0; showInUrl(code); showView("live"); setConnected(true, t("status.connected")); probe(); enteredMeeting(); };
-  ws.onmessage = (ev) => { if (state.ws === ws) route(JSON.parse(ev.data), code, user); };
+  let announced = false;  // a meeting that refuses us never becomes the page's address or its view (ADR 0082)
+  ws.onopen = () => { opened = true; resetBoard(); dropAllCursors(); retry.count = 0; retry.giveUpAt = 0; probe(); };
+  ws.onmessage = (ev) => {
+    if (state.ws !== ws) return;
+    if (!announced) { announced = true; showInUrl(code); showView("live"); setConnected(true, t("status.connected")); enteredMeeting(); }  // the first word from the server: we are in
+    route(JSON.parse(ev.data), code, user);
+  };
   state.drop = () => { ws.onmessage = ws.onclose = null; ws.close(); onClose({ code: 4000 }, code, user, opened); };  // dead link: reconnect now
   ws.onclose = (ev) => state.ws === ws && onClose(ev, code, user, opened);  // an older socket's close is not news
 }

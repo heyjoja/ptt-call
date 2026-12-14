@@ -87,3 +87,9 @@ export function renderPoll(m) {
 }
 
 $("poll-open").onclick = () => openPollDialog(document.body.dataset.poll === "on" && state.last?.poll?.status === "open");
+
+export function resetPoll() {  // out of the meeting: the poll's page goes with it
+  view.replaceChildren();
+  document.body.dataset.poll = "off";
+  asked = null; pending = null; you = { id: null, voted: false };
+}

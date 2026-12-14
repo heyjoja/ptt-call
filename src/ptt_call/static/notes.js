@@ -84,3 +84,10 @@ document.querySelectorAll("#notes-bar [data-cmd]").forEach((button) => {
 });
 $("notes-pdf").onclick = downloadNotes;
 paint();
+
+export function resetNotes() {  // out of the meeting: its notes must not show in the next one
+  clearTimeout(timer);
+  editor.innerHTML = "";
+  dirty = false; waiting = null; by = "";
+  paint();
+}
