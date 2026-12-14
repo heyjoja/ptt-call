@@ -28,6 +28,7 @@ def restore_room(hub: "Hub", code: str) -> Room | None:
         return None
     room, now = build_room(hub, code, data.limits), time.monotonic()
     room.store, room.duplex = store, data.saved.duplex
+    room.about = data.about
     room.polls = Polls(
         store.poll_store(), salt=code
     )  # the poll that was on comes back with its counts

@@ -22,6 +22,10 @@ const say = (text) => { $("status").textContent = text; };
 
 const FIELDS = [["new-turn", "turn_limit"], ["new-claim", "claim_limit"]];
 const chosenRules = () => Object.fromEntries(FIELDS.filter(([id]) => $(id).value !== "").map(([id, key]) => [key, Number($(id).value)]));
+const chosenAbout = () => {  // the title and the agenda are optional: only what was written is sent
+  const title = $("new-title").value.trim(), agenda = $("new-agenda").value.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 20);
+  return { ...(title ? { title } : {}), ...(agenda.length ? { agenda } : {}) };
+};
 
 // "Start the meeting" creates one with the chosen rules and walks you in as its creator (the name comes first).
 async function createMeeting() {
@@ -29,7 +33,7 @@ async function createMeeting() {
   if (!name) { say(t("meeting.typeName")); return $("user").focus(); }
   if (!FIELDS.every(([id]) => $(id).reportValidity())) return;  // a silly rule: the browser says what is wrong
   try {
-    const reply = await fetch("/meetings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(chosenRules()) });
+    const reply = await fetch("/meetings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...chosenRules(), ...chosenAbout() }) });
     if (!reply.ok) throw new Error(String(reply.status));
     const { code, token } = await reply.json();
     creatorToken.set(code, token);

@@ -15,5 +15,7 @@ def add_meeting_routes(app: FastAPI, hub: Hub) -> None:
         rules: Annotated[Rules | None, Body()] = None,
     ) -> dict[str, str]:
         rules = rules or Rules()
-        code, token = hub.create(time.monotonic(), rules.turn_limit, rules.claim_limit)
+        code, token = hub.create(
+            time.monotonic(), rules.turn_limit, rules.claim_limit, rules.about()
+        )
         return {"code": code, "token": token}

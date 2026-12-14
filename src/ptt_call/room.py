@@ -19,7 +19,7 @@ from ptt_call.roles import Roles
 from ptt_call.sessions import Sessions
 from ptt_call.signals import Signals
 from ptt_call.snapshots import Snapshots
-from ptt_call.store_types import Saved, Store
+from ptt_call.store_types import About, Saved, Store
 from ptt_call.whiteboard import Whiteboard
 
 FLOOR_ACTIONS = {  # what each client action calls on the floor
@@ -49,6 +49,9 @@ class Room:
             Whiteboard()
         )  # the shared drawing; saved when there is a data folder (ADR 0044)
         self.relay = BoardRelay(self)
+        self.about = (
+            About()
+        )  # the title and the agenda, set when the meeting is created (ADR 0080)
         self.polls = (
             Polls()
         )  # saved with the meeting once it has a data folder (ADR 0073)
@@ -157,6 +160,8 @@ class Room:
             "duplex": self.duplex,
             "elapsed": max(0.0, now - self.started),
             "board": self.board_on,
+            "title": self.about.title,
+            "agenda": list(self.about.agenda),
             "poll": self.polls.public(),  # the counts only: never who voted for what (ADR 0073)
             "guests": list(self.guests),
             "reserved": list(

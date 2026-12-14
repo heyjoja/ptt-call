@@ -6,6 +6,7 @@ import { renderRoster } from "./roster.js";
 import { renderStage } from "./stage.js";
 import { renderBoardMode } from "./board_mode.js";
 import { renderPoll } from "./poll.js";
+import { renderAbout } from "./about.js";
 import { renderAimeeAsk } from "./aimee_ask.js";
 import { paintAvatar } from "./ui.js";
 import { syncMic, micReady, micFailed } from "./audio.js";
@@ -91,6 +92,7 @@ export function render(m) {
   renderDuplex(m);
   renderBoardMode(m);
   renderPoll(m);
+  renderAbout(m);
   renderAimeeAsk(m);
   renderRoster(m);
   paintAvatar($("me-avatar"), me()).hidden = false;

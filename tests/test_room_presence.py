@@ -23,6 +23,8 @@ def test_join_sends_snapshot_with_members() -> None:
             "duplex": False,
             "elapsed": 0.0,
             "board": False,
+            "title": "",
+            "agenda": [],
             "poll": None,
             "guests": [],
             "reserved": [],

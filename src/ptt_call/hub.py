@@ -12,7 +12,7 @@ from ptt_call.polls import Polls
 from ptt_call.restore import restore_room
 from ptt_call.room import Room
 from ptt_call.store import MeetingStore
-from ptt_call.store_types import Limits, NewMeeting, digest
+from ptt_call.store_types import About, Limits, NewMeeting, digest
 
 log = logging.getLogger(__name__)
 
@@ -54,18 +54,20 @@ class Hub:
         now: float = 0.0,
         turn_limit: float | None = None,
         claim_limit: float | None = None,
+        about: About | None = None,
     ) -> tuple[str, str]:
         """New meeting -> (code to share, secret creator token)."""
         code, token = self._new_code(), secrets.token_urlsafe(16)
         limits = Limits(turn_limit or self.turn_limit, claim_limit or self.claim_limit)
         room = self.rooms[code] = build_room(self, code, limits)
+        room.about = about or About()
         room.started = room.idle_since = (
             now  # nobody has joined yet: the countdown starts at creation
         )
         self.creators[code] = digest(token)
         if self.data_dir:
             room.store = store = MeetingStore.create(
-                self.data_dir, NewMeeting(code, limits, digest(token))
+                self.data_dir, NewMeeting(code, limits, digest(token), about or About())
             )
             room.polls = Polls(store.poll_store(), salt=code)
             room.notes = Notes(store.notes_store())

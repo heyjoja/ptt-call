@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="/static/poll.css">
 <link rel="stylesheet" href="/static/notes.css">
 <link rel="stylesheet" href="/static/check.css">
+<link rel="stylesheet" href="/static/about.css">
 </head>
 <body data-view="lobby">
 <div id="entering" class="entering" hidden role="status" aria-live="polite">
@@ -61,7 +62,7 @@
     <div class="main-scroll">
     <header class="top">
       <div>
-        <h1 data-i18n="top.title">Aura</h1>
+        <h1 data-i18n="top.title">Aura</h1><span id="meeting-title" class="meeting-title" hidden></span>
         <p class="meta"><span id="today"></span><span id="live-chip" class="chip"></span><span id="link-quality" class="chip quality" hidden></span></p>
       </div>
       <span id="spot-info" class="spot-info"></span>
@@ -95,13 +96,11 @@
           <legend data-i18n="check.title">Check your devices</legend>
           <div class="check-row">
             <button type="button" id="check-mic" class="check-btn ghost" aria-pressed="false" aria-label="Test my microphone" title="Test my microphone" data-i18n-attr="aria-label:check.mic.start,title:check.mic.start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></button>
-            <span class="meter" aria-hidden="true"><i id="check-level"></i></span>
-          </div>
-          <p id="check-mic-say" class="hint" role="status"></p>
-          <div class="check-row">
             <button type="button" id="check-cam" class="check-btn ghost" aria-pressed="false" aria-label="Test my camera" title="Test my camera" data-i18n-attr="aria-label:check.cam.start,title:check.cam.start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></button>
           </div>
-          <label class="switch"><span data-i18n="blur.label">Blur my background</span><input type="checkbox" id="check-blur" role="switch"></label>
+          <span class="meter" id="check-meter" aria-hidden="true" hidden><i id="check-level"></i></span>
+          <p id="check-mic-say" class="hint" role="status"></p>
+          <label class="switch" id="check-blur-row" hidden><span data-i18n="blur.label">Blur my background</span><input type="checkbox" id="check-blur" role="switch"></label>
           <video id="check-video" class="check-video" autoplay muted playsinline hidden></video>
           <p id="check-cam-say" class="hint" role="status"></p>
           <small data-i18n="check.private">Nothing is recorded or sent: you only see and hear yourself.</small>
@@ -115,6 +114,11 @@
           <button id="create-open" type="button" class="ghost" data-i18n="lobby.create" title="Choose the rules and start a new meeting" data-i18n-attr="title:tip.createOpen">Create a meeting</button>
         </div>
         <div class="mode-create">
+          <fieldset class="rules-form about-form">
+            <legend data-i18n="create.about">About this meeting (optional)</legend>
+            <label><span data-i18n="create.title">Title</span> <input id="new-title" type="text" maxlength="80" placeholder="e.g. Daily" aria-label="Title" data-i18n-attr="placeholder:create.title.placeholder,aria-label:create.title"></label>
+            <label><span data-i18n="create.agenda">Agenda: one topic per line</span> <textarea id="new-agenda" rows="3" maxlength="2500" placeholder="Status&#10;Blockers&#10;Next steps" aria-label="Agenda" data-i18n-attr="placeholder:create.agenda.placeholder,aria-label:create.agenda"></textarea></label>
+          </fieldset>
           <fieldset class="rules-form">
             <legend data-i18n="create.rules">Rules for this meeting</legend>
             <label><span data-i18n="create.turn">Each turn lasts up to</span> <input id="new-turn" type="number" step="1" value="60" min="5" max="3600" aria-label="Turn limit in seconds" data-i18n-attr="aria-label:create.turn.aria"> <span data-i18n="create.unit">s</span></label>
@@ -222,6 +226,7 @@
     </div>
     <nav class="side-tabs" id="side-tabs" role="tablist" aria-label="Side panel" data-i18n-attr="aria-label:side.tabs">
       <button type="button" role="tab" class="side-tab" data-side="queue" aria-selected="true" title="Show the floor queue and the moderator tools" data-i18n="side.queue" data-i18n-attr="title:tip.side.queue">Queue</button>
+      <button type="button" role="tab" class="side-tab" id="agenda-tab" data-side="agenda" aria-selected="false" hidden title="Show the agenda of this meeting" data-i18n="side.agenda" data-i18n-attr="title:tip.side.agenda">Agenda</button>
       <button type="button" role="tab" class="side-tab" data-side="notes" aria-selected="false" title="Show the meeting notes" data-i18n="side.notes" data-i18n-attr="title:tip.side.notes">Notes</button>
       <button type="button" role="tab" class="side-tab" data-side="rules" aria-selected="false" title="Show the rules of this meeting" data-i18n="side.rules" data-i18n-attr="title:tip.side.rules">Rules</button>
     </nav>
@@ -236,6 +241,10 @@
         <small data-i18n="mod.note">The rules were set when the meeting was created.</small>
       </div>
     </section>
+    <div class="card agenda" id="agenda">
+      <h3 data-i18n="agenda.title">Agenda</h3>
+      <ol id="agenda-list"></ol>
+    </div>
     <section class="notes" id="notes">
       <div class="notes-bar" id="notes-bar" role="toolbar" aria-label="Formatting" data-i18n-attr="aria-label:notes.format">
         <button type="button" class="tool" data-cmd="bold" data-i18n-attr="aria-label:notes.bold,title:notes.bold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z"/></svg></button>

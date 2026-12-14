@@ -17,10 +17,18 @@ class Limits(NamedTuple):
     claim: float
 
 
+class About(NamedTuple):
+    """What the meeting is about: an optional title and an optional agenda (ADR 0080)."""
+
+    title: str = ""
+    agenda: tuple[str, ...] = ()
+
+
 class NewMeeting(NamedTuple):
     code: str
     limits: Limits
     creator_hash: str
+    about: About = About()
 
 
 class Saved(NamedTuple):
@@ -44,6 +52,7 @@ class Restored(NamedTuple):
     saved: Saved
     people: tuple[Person, ...]
     age: float = 0.0  # seconds since the meeting was created (ADR 0059)
+    about: About = About()
 
 
 class Store(Protocol):

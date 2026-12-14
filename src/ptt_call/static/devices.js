@@ -19,8 +19,8 @@ function release(kind) {
   found.track?.stop();
   found.context?.close().catch(() => {});
   running[kind] = null;
-  if (kind === "mic") $("check-level").style.width = "0";
-  else { found.track.detach($("check-video")); $("check-video").hidden = true; }
+  if (kind === "mic") { $("check-level").style.width = "0"; $("check-meter").hidden = true; }  // the bar and the blur switch show only while their test runs
+  else { found.track.detach($("check-video")); $("check-video").hidden = true; $("check-blur-row").hidden = true; }
 }
 
 function paint(kind) {  // the buttons are icons: their words are the tooltip and the accessible name
@@ -50,6 +50,7 @@ async function startCam() {  // the same camera path as the call, so the blur is
   running.cam = { track };
   track.attach($("check-video"));
   $("check-video").hidden = false;
+  $("check-blur-row").hidden = false;
   say("check-cam-say", "check.cam.ok");
 }
 
@@ -58,7 +59,7 @@ async function start(kind) {
   if (!navigator.mediaDevices?.getUserMedia) return say(`check-${kind}-say`, "check.secure");
   try {
     if (kind === "cam") await startCam();
-    else { running.mic = listen(await navigator.mediaDevices.getUserMedia({ audio: true })); say("check-mic-say", "check.mic.say"); }
+    else { running.mic = listen(await navigator.mediaDevices.getUserMedia({ audio: true })); $("check-meter").hidden = false; say("check-mic-say", "check.mic.say"); }
   } catch (error) { say(`check-${kind}-say`, error.name === "BlurError" ? "blur.failed" : REASONS[error.name] || "check.failed"); }
   paint(kind);
 }

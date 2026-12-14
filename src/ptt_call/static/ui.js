@@ -1,6 +1,7 @@
 // Look-and-feel helpers (ADR 0020): avatars, the lobby/meeting switch, the connection chip, sharing the link.
 import { stopChecks } from "./devices.js";
 import { closeAimeeAsk } from "./aimee_ask.js";
+import { clearAbout } from "./about.js";
 import { $, state } from "./state.js";
 import { lang, onLanguage, t } from "./i18n.js";
 import { keepAwake } from "./wakelock.js";
@@ -25,11 +26,13 @@ $("notice-ok").onclick = () => { $("notice").close(); $("room").focus(); };
 export function showView(view) {  // "lobby" (join form) or "live" (the meeting)
   const was = document.body.dataset.view;
   document.body.dataset.view = view;
-  if (view === "lobby" && was === "live") history.replaceState(null, "", "/" + location.search);  // out of the meeting: its code does not stay in the address
+  if (view === "lobby" && was === "live" && state.last) history.replaceState(null, "", "/" + location.search);  // out of a meeting that was entered: its code does not stay in the address (a link that failed keeps its address)
   keepAwake(view === "live");
   if (view !== "lobby") stopChecks();  // the devices are let go once the call is entered
   if (view !== "lobby") return;
+  state.last = null;  // nothing of the last meeting is kept
   closeAimeeAsk();
+  clearAbout();
   if ($("poll-dialog").open) $("poll-dialog").close();  // and no pop-up is left over
   $("spot-info").replaceChildren();  // nothing of the meeting stays hanging once you are out of it
   $("toast").hidden = true;

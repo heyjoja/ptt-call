@@ -19,7 +19,8 @@ CREATE TABLE meeting (
   turn_limit REAL NOT NULL, claim_limit REAL NOT NULL,
   creator_hash TEXT NOT NULL,
   duplex INTEGER NOT NULL DEFAULT 0, ended INTEGER NOT NULL DEFAULT 0,
-  board INTEGER NOT NULL DEFAULT 0
+  board INTEGER NOT NULL DEFAULT 0,
+  title TEXT NOT NULL DEFAULT '', agenda TEXT NOT NULL DEFAULT '[]'
 );
 CREATE TABLE participants (
   user TEXT PRIMARY KEY,

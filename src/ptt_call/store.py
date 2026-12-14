@@ -1,5 +1,6 @@
 """One meeting's SQLite file: its configuration, the people who connected, and the raised hands (ADR 0030)."""
 
+import json
 import logging
 import sqlite3
 from collections.abc import Mapping
@@ -11,7 +12,7 @@ from ptt_call.notes_store import NotesStore
 from ptt_call.poll_store import PollStore
 from ptt_call.store_db import FILE, VERSION, connect, folder_for, stamp
 from ptt_call.store_people import People
-from ptt_call.store_types import Limits, NewMeeting, Person, Restored, Saved
+from ptt_call.store_types import About, Limits, NewMeeting, Person, Restored, Saved
 
 log = logging.getLogger(__name__)
 _ARRIVES = """INSERT INTO participants (user, first_seen, last_seen, connected, joins)
@@ -25,6 +26,14 @@ _EVENTS = {  # a resume is the same visit as before: it does not count as one mo
         0,
     ),
 }
+
+
+def _topics(saved: str) -> tuple[str, ...]:
+    """The saved agenda; nothing when it cannot be read."""
+    try:
+        return tuple(str(topic) for topic in json.loads(saved))
+    except (ValueError, TypeError):
+        return ()
 
 
 def _age(created: str) -> float:
@@ -47,9 +56,16 @@ class MeetingStore(People):
         conn = connect(folder / FILE)
         with conn:
             conn.execute(
-                "INSERT INTO meeting (id, code, created_at, turn_limit, claim_limit, creator_hash)"
-                " VALUES (1, ?, ?, ?, ?, ?)",
-                (meeting.code, stamp(), *meeting.limits, meeting.creator_hash),
+                "INSERT INTO meeting (id, code, created_at, turn_limit, claim_limit, creator_hash, title, agenda)"
+                " VALUES (1, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    meeting.code,
+                    stamp(),
+                    *meeting.limits,
+                    meeting.creator_hash,
+                    meeting.about.title,
+                    json.dumps(meeting.about.agenda),
+                ),
             )
         return cls(conn)
 
@@ -71,12 +87,24 @@ class MeetingStore(People):
                     "ALTER TABLE meeting ADD COLUMN board INTEGER NOT NULL DEFAULT 0"
                 )
                 conn.execute(f"PRAGMA user_version = {VERSION}")
+        with (
+            conn
+        ):  # a meeting saved before titles and agendas existed has neither (ADR 0080)
+            for name, ddl in (
+                ("title", "TEXT NOT NULL DEFAULT ''"),
+                ("agenda", "TEXT NOT NULL DEFAULT '[]'"),
+            ):
+                if name not in columns:
+                    conn.execute(f"ALTER TABLE meeting ADD COLUMN {name} {ddl}")
         return cls(conn)
 
     def load(self) -> Restored:
-        turn, claim, creator, duplex, ended, board, created = self._conn.execute(
-            "SELECT turn_limit, claim_limit, creator_hash, duplex, ended, board, created_at FROM meeting"
-        ).fetchone()
+        turn, claim, creator, duplex, ended, board, created, title, agenda = (
+            self._conn.execute(
+                "SELECT turn_limit, claim_limit, creator_hash, duplex, ended, board, created_at, title, agenda"
+                " FROM meeting"
+            ).fetchone()
+        )
         hands = self._conn.execute(
             "SELECT user FROM queue WHERE kind = 'hands' ORDER BY position"
         )
@@ -91,6 +119,7 @@ class MeetingStore(People):
             ),
             tuple(Person(user, role, bool(on)) for user, role, on in people),
             _age(created),
+            About(title, _topics(agenda)),
         )
 
     def record(

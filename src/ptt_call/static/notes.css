@@ -17,11 +17,12 @@
 
 @media (min-width: 761px) {
   .side-tabs { display: flex; gap: 4px; margin: 0 48px 12px 0; padding: 4px; background: #fff; border-radius: 999px; box-shadow: var(--shadow); }  /* the right margin leaves room for the panel's own button */
-  .side-tab { flex: 1; padding: 7px 8px; border-radius: 999px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .side-tab { flex: 1; padding: 7px 4px; border-radius: 999px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; }
   .side-tab[aria-selected="true"] { background: var(--blue); color: #fff; }
   body[data-side-tab="queue"] .side :is(.rules, .notes) { display: none; }
   body[data-side-tab="rules"] .side :is(.tab-queue, .notes) { display: none; }
   body[data-side-tab="notes"] .side :is(.tab-queue, .rules) { display: none; }
+  body[data-side-tab="agenda"] .side :is(.tab-queue, .rules, .notes) { display: none; }
   body[data-side-tab="notes"] .side .notes { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 }
 @media (max-width: 760px) {

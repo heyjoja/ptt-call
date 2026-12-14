@@ -1,13 +1,14 @@
 /* Checking the microphone and the camera before joining (ADR 0075). */
 .checks { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; }
 .checks legend { padding: 0 6px; font-size: 13px; font-weight: 500; }
-.check-row { display: flex; align-items: center; gap: 12px; }
+.check-row { display: flex; align-items: center; gap: 12px; }  /* the microphone and the camera, side by side */
 .check-btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
 .check-btn svg { width: 22px; height: 22px; }
 .check-btn[aria-pressed="true"] { background: var(--blue); color: #fff; }  /* the test is running */
 .meter { flex: 1; height: 10px; border-radius: 6px; background: #e3e8f3; overflow: hidden; }
 .meter i { display: block; width: 0; height: 100%; border-radius: 6px; background: var(--green); transition: width .06s linear; }
 .check-video { width: 100%; max-height: 190px; border-radius: 14px; background: #14171f; object-fit: cover; transform: scaleX(-1); }  /* a mirror, like your own tile */
-.checks .hint { min-height: 1.2em; text-align: left; }
+.checks .hint { text-align: left; }
+.checks .hint:empty { display: none; }  /* a line only when there is something to say */
 .check-video { max-height: 150px; }
 body[data-view="lobby"] .main-scroll > .stage { flex: 0 0 auto; }  /* the card is as tall as it needs: the panel scrolls instead of cutting it */

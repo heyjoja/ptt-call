@@ -1,0 +1,16 @@
+/* The title and the agenda of a meeting (ADR 0080). */
+.meeting-title { margin-left: 12px; font-size: 20px; font-weight: 500; color: var(--muted); overflow-wrap: anywhere; }
+.about-form label { display: grid; gap: 4px; }
+.about-form input, .about-form textarea { width: 100%; font: inherit; }
+textarea { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: #fff; min-width: 0; resize: vertical; }
+.agenda { display: none; }
+.agenda ol { padding-left: 22px; display: grid; gap: 6px; font-size: 14px; list-style: decimal; }
+.agenda h3 { margin-bottom: 8px; }
+@media (min-width: 761px) {
+  body[data-side-tab="queue"] .side .agenda, body[data-side-tab="rules"] .side .agenda, body[data-side-tab="notes"] .side .agenda { display: none; }
+  body[data-side-tab="agenda"] .side .agenda { display: block; }
+}
+@media (max-width: 760px) {
+  .meeting-title { margin-left: 6px; font-size: 13px; }
+  body[data-view="live"][data-tab="rules"] .side .agenda { display: block; }  /* on a phone the agenda is with the rules */
+}
