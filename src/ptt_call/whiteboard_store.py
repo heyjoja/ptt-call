@@ -57,6 +57,12 @@ class BoardStore:
             (*stroke[:4], json.dumps(stroke.points), stroke.kind, stroke.text),
         )
 
+    def move(self, stroke_id: int, points: tuple[int, ...]) -> None:
+        self._write(
+            "UPDATE strokes SET points = ? WHERE id = ?",
+            (json.dumps(points), stroke_id),
+        )
+
     def drop(self, stroke_id: int) -> None:
         self._write("UPDATE strokes SET erased = 1 WHERE id = ?", (stroke_id,))
 

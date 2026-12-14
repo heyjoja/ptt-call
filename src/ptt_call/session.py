@@ -55,7 +55,7 @@ class ClientMsg(BoardFields, PollFields, NotesFields):
     type: Literal[
         "take", "release", "queue", "cancel", "beat", "ping", "sig",
         "appoint", "revoke", "cut", "give", "move", "remove", "limits", "duplex", "end",
-        "wb_pts", "wb_stroke", "wb_erase", "wb_undo", "cursor", "board", "aimee", "aimee_stop", "snapshot", "stop_screen",
+        "wb_pts", "wb_stroke", "wb_erase", "wb_undo", "wb_move", "cursor", "board", "aimee", "aimee_stop", "snapshot", "stop_screen",
         "poll_open", "poll_close", "poll_hide", "poll_vote", "poll_me", "notes_set",
     ]  # fmt: skip
     target: str | None = Field(

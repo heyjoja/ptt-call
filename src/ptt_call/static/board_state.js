@@ -1,7 +1,7 @@
 // The whiteboard's shared state and how it is painted (ADR 0044). The board is 1600 wide and as tall as the window allows: the
 // page scales it, so every window agrees on where things are. Committed strokes live on a hidden canvas
 // (`cache`) so a mouse move only has to blit it and paint the few strokes still being drawn.
-import { $ } from "./state.js";
+import { $, send } from "./state.js";
 import { paintShape } from "./board_shapes.js";
 
 export const W = 1600;  // the width is shared; the height each screen shows follows its window (600 to 3600)
@@ -92,4 +92,9 @@ export function zoomAt(factor, fx, fy) {  // the point (fx, fy), as a fraction o
   const bx = view.x + (fx * W) / view.zoom, by = view.y + (fy * view.h) / view.zoom;
   const zoom = between(view.zoom * factor, MIN_ZOOM, MAX_ZOOM);
   moveView(bx - (fx * W) / zoom, by - (fy * view.h) / zoom, zoom);
+}
+
+export function submitStroke({ points, color, width, kind, text }) {  // a finished stroke, shape or text; if it cannot be sent, nobody sees it
+  const fields = { points, color, width, ...(kind ? { kind } : {}), ...(text ? { words: text } : {}) };
+  if (!send("wb_stroke", fields)) board.mine.pop();
 }

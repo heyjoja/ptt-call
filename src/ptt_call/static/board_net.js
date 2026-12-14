@@ -3,6 +3,7 @@ import { $, me } from "./state.js";
 import { board, addStroke, rebuild, repaint } from "./board_state.js";
 import { moveCursor } from "./cursors.js";
 import { t } from "./i18n.js";
+import { holding } from "./board_move.js";
 
 const toStroke = ([id, user, color, width, points, kind, text]) => ({ id, user, color, width, points, kind, text });
 
@@ -24,6 +25,7 @@ const HANDLERS = {
   wb_state: (m) => { board.strokes = new Map(m.strokes.map(toStroke).map((s) => [s.id, s])); rebuild(); },
   wb_stroke: (m) => onStroke(toStroke(m.stroke)),
   wb_erase: (m) => { board.strokes.delete(m.id); board.erasing.delete(m.id); rebuild(); },
+  wb_move: (m) => { const stroke = board.strokes.get(m.id); if (stroke && holding() !== m.id) { stroke.points = m.points; rebuild(); } },  // somebody slid a shape or a text; not the one in my hand
   wb_pts: onPieces,
   cursor: (m) => moveCursor(m.user, m.x, m.y),
   wb_full: () => { board.mine.shift(); repaint(); $("status").textContent = t("board.full"); },

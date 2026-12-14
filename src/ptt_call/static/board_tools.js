@@ -32,10 +32,11 @@ function drawSwatches() {
   }));
 }
 
-const TOOLS = ["pen", "line", "rect", "square", "circle", "text", "eraser"];
+const TOOLS = ["pen", "line", "rect", "square", "circle", "text", "move", "eraser"];
 
 function setTool(tool) {
   board.tool = tool;
+  $("board-canvas").style.cursor = "";  // the canvas cursor follows the tool again
   TOOLS.forEach((name) => $(`tool-${name}`).setAttribute("aria-pressed", String(name === tool)));
 }
 

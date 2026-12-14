@@ -32,6 +32,8 @@ class BoardRelay:
             await self._live(user, data)
         elif kind == "wb_stroke":
             await self._stroke(user, data)
+        elif kind == "wb_move":
+            await self._move(user, data)
         elif kind == "wb_erase":
             await self._erase(data["id"])
         else:
@@ -60,6 +62,18 @@ class BoardRelay:
             await self._room.members.deliver([user], {"type": "wb_full"})
         else:
             await self._all({"type": "wb_stroke", "stroke": stroke})
+
+    async def _move(self, user: str, data: dict[str, Any]) -> None:
+        """Slide a shape or a text for everybody; a refusal tells only the sender where it really is (ADR 0083)."""
+        moved = self._room.board.move(data["id"], data["dx"], data["dy"])
+        if moved is not None:
+            await self._all(
+                {"type": "wb_move", "id": moved.id, "points": list(moved.points)}
+            )
+        elif (now := self._room.board.get(data["id"])) is not None:
+            await self._room.members.deliver(
+                [user], {"type": "wb_move", "id": now.id, "points": list(now.points)}
+            )
 
     async def _erase(self, stroke_id: int) -> None:
         if self._room.board.erase(stroke_id):

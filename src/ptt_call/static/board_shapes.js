@@ -31,3 +31,10 @@ export function boundsOf(stroke) {  // [left, top, right, bottom]
   const xs = p.filter((_, i) => i % 2 === 0), ys = p.filter((_, i) => i % 2);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
+
+export function inside(stroke, x, y) {  // is this point on the shape, its inside included? (to grab it)
+  const p = stroke.points, margin = 8;
+  if (stroke.kind === CIRCLE) return Math.hypot(x - p[0], y - p[1]) <= radius(p) + margin;
+  const [left, top, right, bottom] = boundsOf(stroke);
+  return x >= left - margin && x <= right + margin && y >= top - margin && y <= bottom + margin;
+}

@@ -70,3 +70,5 @@ body[data-board="on"][data-boardfull="on"] .controls { position: fixed; z-index:
 .aimee-form button { flex: none; padding: 9px 16px; border-radius: 999px; font-size: 13px; }
 @media (max-width: 760px) { .aimee-form { position: fixed; bottom: calc(var(--bar-h, 72px) + 24px + env(safe-area-inset-bottom)); } }
 body[data-boardfull="on"] .aimee-form { position: fixed; }
+.board-text { position: absolute; z-index: 6; min-width: 160px; max-width: calc(100% - 20px); height: 1.25em; padding: 0 4px; border: 0; border-bottom: 2px dashed var(--blue); border-radius: 0; background: rgba(255, 255, 255, .88); font: 600 18px/1.2 "Poppins", system-ui, sans-serif; outline: none; }  /* the text being written, on the board itself (ADR 0083) */
+.board-text::placeholder { color: var(--muted); font-weight: 400; }

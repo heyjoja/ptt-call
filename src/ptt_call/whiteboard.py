@@ -12,6 +12,11 @@ MAX_NUMBERS = 400_000  # coordinates on one board: about 2 MB when sent
 
 
 PEN, LINE, RECT, CIRCLE, TEXT = range(5)  # what a stroke is (ADR 0068)
+MOVABLE = (
+    RECT,
+    CIRCLE,
+    TEXT,
+)  # what can be dragged: not pen strokes or straight lines (ADR 0083)
 SHAPES = (
     LINE,
     RECT,
@@ -70,6 +75,23 @@ class Whiteboard:
         if self._store:
             self._store.drop(stroke_id)
         return True
+
+    def get(self, stroke_id: int) -> Stroke | None:
+        return self._strokes.get(stroke_id)
+
+    def move(self, stroke_id: int, dx: int, dy: int) -> Stroke | None:
+        """Slide a shape or a text. The stroke as it is now, or None when it is not there, cannot be dragged, or would leave the plane."""
+        stroke = self._strokes.get(stroke_id)
+        if stroke is None or stroke.kind not in MOVABLE:
+            return None
+        points = tuple(p + (dy if i % 2 else dx) for i, p in enumerate(stroke.points))
+        if any(abs(p) > LIMIT for p in points):
+            return None
+        moved = stroke._replace(points=points)
+        self._strokes[stroke_id] = moved  # same place in the order: it keeps its layer
+        if self._store:
+            self._store.move(stroke_id, points)
+        return moved
 
     def undo(self, user: str) -> int | None:
         """Erase the last stroke this person drew; its id, or None when they have none."""

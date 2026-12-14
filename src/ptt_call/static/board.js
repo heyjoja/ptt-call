@@ -1,17 +1,18 @@
 // Drawing and erasing with the pointer (ADR 0044). Everything is sent in board units (1600 wide).
 import { $, send } from "./state.js";
-import { W, WIDTHS, board, fit, repaint, view } from "./board_state.js";
+import { W, WIDTHS, board, fit, repaint, submitStroke, view } from "./board_state.js";
 import { touches } from "./board_hit.js";
 import "./board_tools.js";
 import "./board_full.js";
 import { panDown, panMove, panUp } from "./board_pan.js";
-import { CIRCLE, LINE, PEN, RECT, TEXT } from "./board_shapes.js";
-import { t } from "./i18n.js";
+import { CIRCLE, LINE, PEN, RECT } from "./board_shapes.js";
+import { canGrab, drag, drop, grab } from "./board_move.js";
+import { openTextBox } from "./board_text.js";
 
 const canvas = $("board-canvas");
 const FLUSH_MS = 50, CURSOR_MS = 40, MAX_NUMBERS = 1000;  // the server accepts 1024 numbers (512 points) per stroke
 const KINDS = { pen: PEN, line: LINE, rect: RECT, square: RECT, circle: CIRCLE };  // what each drawing tool makes (ADR 0068)
-let drawing = null, flushing = null, lastCursor = 0, erasing = false, pending = null;
+let drawing = null, flushing = null, lastCursor = 0, erasing = false, pending = null, moving = false;
 
 function at(event) {  // where the pointer is on the board, whatever part of it this screen shows
   const box = canvas.getBoundingClientRect();
@@ -36,16 +37,11 @@ function flush() {  // the pieces drawn since the last flush, for the others to 
   drawing.sent = points.length;
 }
 
-function submit({ points, color, width, kind, text }) {  // a finished stroke, shape or text; if it cannot be sent, nobody sees it
-  const fields = { points, color, width, ...(kind ? { kind } : {}), ...(text ? { words: text } : {}) };
-  if (!send("wb_stroke", fields)) board.mine.pop();
-}
-
 function commit() {
   flush();
   const { points, kind } = drawing;
   if (kind && Math.hypot(points[2] - points[0], points[3] - points[1]) < 3) board.mine.pop();  // a shape that was only a click
-  else submit(drawing);
+  else submitStroke(drawing);
   drawing = null;
 }
 
@@ -71,15 +67,6 @@ function extend(x, y) {
   if (points.length >= MAX_NUMBERS) { commit(); begin(x, y); }  // a very long line goes on as the next stroke
 }
 
-function placeText([x, y]) {  // the words are asked after the tap, where it was
-  const text = prompt(t("board.textPrompt"))?.trim().slice(0, 200);
-  if (!text) return;
-  const stroke = { points: [x, y], color: board.color, width: WIDTHS[board.width], kind: TEXT, text };
-  board.mine.push(stroke);
-  submit(stroke);
-  repaint();
-}
-
 function erase(x, y) {
   for (const stroke of board.strokes.values()) {
     if (board.erasing.has(stroke.id) || !touches(stroke, x, y, view.zoom)) continue;
@@ -102,6 +89,7 @@ canvas.addEventListener("pointerdown", (event) => {
   const [x, y] = at(event);
   if (board.tool === "eraser") { erasing = true; erase(x, y); }
   else if (board.tool === "text") pending = [x, y];
+  else if (board.tool === "move") moving = grab(x, y);  // a shape or a text under the pointer is picked up
   else begin(x, y);
   repaint();
 });
@@ -110,14 +98,17 @@ canvas.addEventListener("pointermove", (event) => {
   if (panMove(event)) return;
   const [x, y] = at(event);
   shareMouse(x, y);
+  if (board.tool === "move") canvas.style.cursor = moving ? "grabbing" : canGrab(x, y) ? "grab" : "default";  // the hand over what can be moved
   if (erasing) erase(x, y);
+  else if (moving) drag(x, y);
   else if (drawing) { extend(x, y); repaint(); }
 });
 
 const finish = (event) => {
   if (panUp(event)) return;
   erasing = false;
-  if (pending && event.type === "pointerup") placeText(pending);
+  if (moving) { drop(); moving = false; }
+  if (pending && event.type === "pointerup") openTextBox(...pending, canvas);
   pending = null;
   if (drawing) { commit(); repaint(); }
 };
