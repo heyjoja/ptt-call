@@ -113,3 +113,5 @@ body .roster .tile.speaking .art, body[data-spotlight="on"] .roster .tile.speaki
   body:not([data-spotlight="on"]) .main-scroll > .roster .tiles { overflow-x: auto; padding: 22px 22px 26px; margin: -22px -22px -26px; scrollbar-width: thin; }  /* the padding keeps the glow from being cut at the edges */
   .main-scroll > .roster .tile { flex: 0 0 112px; }  /* a card keeps its size: it never shrinks to fit */
 }
+#members.can-drag, #members.can-drag .tile { cursor: grab; }  /* the row can be dragged (ADR 0081) */
+#members.dragging, #members.dragging * { cursor: grabbing !important; user-select: none; }

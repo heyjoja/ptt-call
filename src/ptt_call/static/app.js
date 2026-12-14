@@ -14,6 +14,7 @@ import "./board.js";
 import "./tooltips.js";
 import "./split.js";
 import "./side_tabs.js";
+import "./drag_scroll.js";
 import { startTimer } from "./render.js";
 
 startTimer();
