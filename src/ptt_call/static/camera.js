@@ -28,6 +28,7 @@ function paint() {
   const words = t(on ? "camera.off" : "camera.on");
   button.title = words; button.setAttribute("aria-label", words);
   const blurWords = t(blur.wanted() ? "blur.off" : "blur.on");
+  blurButton.hidden = !on;  // the blur is for a camera that is on
   blurButton.setAttribute("aria-pressed", String(blur.wanted()));
   blurButton.title = blurWords; blurButton.setAttribute("aria-label", blurWords);
 }
@@ -45,8 +46,9 @@ async function turnOff() {  // the camera is let go, not just muted: its light g
 }
 
 async function toggle() {
-  ownCameraIs(!on);  // before the camera is published: with a weak connection the others' cameras stop first (ADR 0077)
-  try { await (on ? turnOff() : turnOn()); on = !on; }
+  const next = !on;  // decided now: an event during the wait can change `on` underneath
+  ownCameraIs(next);  // before the camera is published: with a weak connection the others' cameras stop first (ADR 0077)
+  try { await (next ? turnOn() : turnOff()); on = next; }
   catch (error) { $("status").textContent = t(error.name === "BlurError" ? "blur.failed" : "camera.denied"); }  // no camera, refused, or the blur could not start
   ownCameraIs(on);  // what really happened
   if (!on) setVideo(me(), null);
@@ -65,13 +67,12 @@ export function watchCamera(connected, RoomEvent) {
   room = connected;
   button.hidden = false;
   button.onclick = toggle;
-  blurButton.hidden = false;
   blurButton.onclick = toggleBlur;
   const isCamera = (publication) => publication.source === "camera";
   room.on(RoomEvent.TrackSubscribed, (track, _publication, who) => { if (track.kind === "video") setVideo(who.identity, track); });
   room.on(RoomEvent.TrackUnsubscribed, (track, _publication, who) => { if (track.kind === "video") setVideo(who.identity, null); });
   room.on(RoomEvent.LocalTrackPublished, (publication) => { if (isCamera(publication)) setVideo(me(), publication.track); });
-  room.on(RoomEvent.LocalTrackUnpublished, (publication) => { if (isCamera(publication)) { setVideo(me(), null); ownCameraIs(false); } });
+  room.on(RoomEvent.LocalTrackUnpublished, (publication) => { if (isCamera(publication)) { setVideo(me(), null); ownCameraIs(false); on = false; paint(); } });
   room.on(RoomEvent.TrackMuted, (publication, who) => { if (isCamera(publication)) setVideo(who.identity, null); });  // somebody turned theirs off: their tile goes back to its initials
   room.on(RoomEvent.TrackUnmuted, (publication, who) => { if (isCamera(publication) && publication.track) setVideo(who.identity, publication.track); });
   room.on(RoomEvent.Disconnected, () => { button.hidden = blurButton.hidden = true; on = false; videos.clear(); paint(); });
