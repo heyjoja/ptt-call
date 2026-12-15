@@ -30,6 +30,7 @@ NEEDS: dict[str, tuple[str, ...]] = {  # fields each message type must carry
     "aimee": ("text",),
     "snapshot": ("image",),
     "sig": ("q",),
+    "record": ("on",),
 }
 MODERATION = {"cut", "give", "move", "remove", "limits", "duplex", "board", "stop_screen"}  # fmt: skip
 
@@ -55,7 +56,7 @@ class ClientMsg(BoardFields, PollFields, NotesFields):
     type: Literal[
         "take", "release", "queue", "cancel", "beat", "ping", "sig",
         "appoint", "revoke", "cut", "give", "move", "remove", "limits", "duplex", "end",
-        "wb_pts", "wb_stroke", "wb_erase", "wb_undo", "wb_move", "cursor", "board", "aimee", "aimee_stop", "snapshot", "stop_screen",
+        "wb_pts", "wb_stroke", "wb_erase", "wb_undo", "wb_move", "cursor", "board", "aimee", "aimee_stop", "snapshot", "stop_screen", "record",
         "poll_open", "poll_close", "poll_hide", "poll_vote", "poll_me", "notes_set",
     ]  # fmt: skip
     target: str | None = Field(
@@ -93,7 +94,9 @@ class ClientMsg(BoardFields, PollFields, NotesFields):
 
 async def _dispatch(room: Room, user: str, msg: ClientMsg) -> None:
     now, target = time.monotonic(), msg.target or ""
-    if msg.type in ("aimee", "aimee_stop"):
+    if msg.type == "record":
+        await room.recorder.act(user, bool(msg.on), now)
+    elif msg.type in ("aimee", "aimee_stop"):
         await room.agent_calls.handle(user, msg.type, msg.text or "")
     elif msg.type == "snapshot":
         name = room.snapshots.save(user, msg.image or "", now)

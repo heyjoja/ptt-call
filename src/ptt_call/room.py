@@ -15,9 +15,11 @@ from ptt_call.null_audio import NullAudio
 from ptt_call.null_store import NullStore
 from ptt_call.poll_relay import PollRelay
 from ptt_call.polls import Polls
+from ptt_call.recording import Recorder
 from ptt_call.roles import Roles
 from ptt_call.sessions import Sessions
 from ptt_call.signals import Signals
+from ptt_call.snapshot_msg import snapshot
 from ptt_call.snapshots import Snapshots
 from ptt_call.store_types import About, Saved, Store
 from ptt_call.whiteboard import Whiteboard
@@ -61,6 +63,9 @@ class Room:
         )  # saved with the meeting once it has a data folder (ADR 0074)
         self.notes_relay = NotesRelay(self)
         self.agent_calls = AgentCalls(self)
+        self.recorder = Recorder(
+            self
+        )  # saves each microphone while a moderator records (ADR 0084)
         self.snapshots = Snapshots(
             None
         )  # a folder once the meeting is saved (ADR 0063)
@@ -131,6 +136,7 @@ class Room:
                 list(self.members), {"type": "signal", "levels": changes}
             )
         await self._refresh_guests(now)
+        await self.recorder.tick(now)
         await self.broadcast(self.floor.tick(now), now)
 
     async def _refresh_guests(self, now: float) -> None:
@@ -149,25 +155,7 @@ class Room:
             await self.broadcast([("guests", "")], now)
 
     def _snapshot(self, now: float) -> Msg:
-        return {
-            "holder": self.floor.holder,
-            "pending": self.floor.pending,
-            "queue": self.hands.order if self.duplex else list(self.floor.queue),
-            "remaining": self.floor.remaining(now),
-            "members": sorted(self.members),
-            "roles": dict(self.roles.by_user),
-            "limits": {"turn": self.floor.turn_limit, "claim": self.floor.claim_limit},
-            "duplex": self.duplex,
-            "elapsed": max(0.0, now - self.started),
-            "board": self.board_on,
-            "title": self.about.title,
-            "agenda": list(self.about.agenda),
-            "poll": self.polls.public(),  # the counts only: never who voted for what (ADR 0073)
-            "guests": list(self.guests),
-            "reserved": list(
-                self.reserved
-            ),  # a voice agent can be called here (ADR 0057)
-        }
+        return snapshot(self, now)
 
     async def broadcast(self, events: list[Event], now: float) -> None:
         for name, user in events:

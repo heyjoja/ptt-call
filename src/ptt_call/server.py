@@ -16,6 +16,7 @@ from ptt_call.livekit_gate import Audio
 from ptt_call.meetings import add_meeting_routes
 from ptt_call.pages import add_pages
 from ptt_call.protocol import Member
+from ptt_call.recording_livekit import LiveKitRecordings
 from ptt_call.session import member, serve
 
 log = logging.getLogger(__name__)
@@ -40,6 +41,8 @@ def _lifespan(hub: Hub) -> Callable[[FastAPI], AbstractAsyncContextManager[None]
             room.store.close()
         if hub.audio:
             await hub.audio.gate.close()
+        if hub.recordings:
+            await hub.recordings.close()
 
     return lifespan
 
@@ -63,6 +66,7 @@ def _add_routes(app: FastAPI, hub: Hub) -> None:
 def _configure(hub: Hub) -> None:
     """The settings that come from the environment rather than from the arguments."""
     hub.audio = Audio.from_env()
+    hub.recordings = LiveKitRecordings.from_env(hub.audio.cfg if hub.audio else None)
     hub.data_dir = _data_dir()
     hub.empty_limit = _env_limit(None, "PTT_EMPTY_LIMIT", "120")
     hub.grace = _env_limit(None, "PTT_GRACE_LIMIT", "15")

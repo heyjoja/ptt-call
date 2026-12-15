@@ -2,6 +2,14 @@
 .share.icon-only { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
 .share.icon-only svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .share[data-done] { color: var(--green); }  /* the link was copied */
+.spot-info:empty ~ #record { margin-left: auto; }  /* beside the link button, at the right end, not lost in the middle of the header */
+#record { margin-right: -8px; }  /* closer to the link button than the header's own gap */
+#record svg { fill: currentColor; stroke: none; }  /* a plain dot */
+#record[aria-pressed="true"] { color: var(--red); }
+#record[aria-pressed="true"] svg { animation: rec-blink 1.1s ease-in-out infinite; }  /* the call is being recorded: the dot blinks for everybody */
+#record:disabled { cursor: default; opacity: 1; }
+@keyframes rec-blink { 50% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { #record[aria-pressed="true"] svg { animation: none; } }
 
 @media (min-width: 761px) {
   /* The main panel itself is the call (and the whiteboard): it wears the stage's look, and the stage card inside it disappears. */
@@ -11,8 +19,10 @@
   .call-time { background: var(--bg); border-radius: 0 var(--radius) 0 var(--r); z-index: 5; }  /* the tab is cut in the page colour, like the panel's outside */
   .call-pill { background: var(--panel); }
   .call-time::before { background: radial-gradient(circle at 0 100%, transparent var(--r), var(--bg) calc(var(--r) + .5px)); }
-  body[data-side="closed"] #side-open { top: 64px; }  /* below the clock tab */
-  .top, body[data-side="closed"] .top { padding-right: 150px; }  /* room for the clock tab, also with the right panel closed (its own 52 px was for a button that sits below the tab) */
+  body[data-side="closed"] #side-open { top: 28px; right: 192px; }  /* in the header row, left of the clock tab and right beside the link button */
+  .top { padding-right: 150px; }
+  body[data-side="closed"] .top { padding-right: 206px; }  /* and room for the button that opens the right panel */
+  /* The header leaves room for the clock tab (150 px), also with the right panel closed. */
   body:not([data-board="on"]) .main-scroll > .roster { position: absolute; left: 20px; bottom: var(--lift); z-index: 10; margin: 0; }
   .main-scroll > .roster h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }  /* words stay for screen readers */
   .main-scroll > .roster .tiles { display: flex; gap: 10px; }

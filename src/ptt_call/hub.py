@@ -9,6 +9,7 @@ from ptt_call.livekit_gate import Audio
 from ptt_call.meeting_factory import build_room
 from ptt_call.notes import Notes
 from ptt_call.polls import Polls
+from ptt_call.recording_livekit import LiveKitRecordings
 from ptt_call.restore import restore_room
 from ptt_call.room import Room
 from ptt_call.store import MeetingStore
@@ -30,6 +31,9 @@ class Hub:
             None  # where meetings are saved; None keeps them in memory only (ADR 0030)
         )
         self.audio: Audio | None = None  # set by the app when LiveKit is configured
+        self.recordings: LiveKitRecordings | None = (
+            None  # set by the app when audio and storage are configured (ADR 0084)
+        )
         self.empty_limit = 120.0  # seconds an empty meeting lives before it is closed
         self.signal_every = 5.0  # seconds between heartbeats; the room judges silence in these units (ADR 0032)
         self.grace = 15.0  # seconds a dropped connection keeps its place (ADR 0017)

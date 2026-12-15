@@ -28,4 +28,5 @@ def build_room(hub: "Hub", code: str, limits: Limits) -> Room:
         )  # listed only once it is really there (ADR 0054)
     if hub.audio:
         room.audio = RoomAudio(hub.audio.gate, code)
+    room.recorder.use(hub.recordings, code)
     return room

@@ -12,6 +12,8 @@ SAME_IN_BOTH = {
     "lang.es",
     "lang.en",
     "audio.line",
+    "agenda.title",  # the word is the same in Spanish
+    "side.agenda",
 }  # words that really are the same
 
 

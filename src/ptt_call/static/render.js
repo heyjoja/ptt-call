@@ -5,6 +5,7 @@ import { renderModeration } from "./moderation.js";
 import { renderRoster } from "./roster.js";
 import { renderStage } from "./stage.js";
 import { renderBoardMode } from "./board_mode.js";
+import { renderRecord } from "./record.js";
 import { renderPoll } from "./poll.js";
 import { renderAbout } from "./about.js";
 import { renderAimeeAsk } from "./aimee_ask.js";
@@ -91,6 +92,7 @@ export function render(m) {
   renderStage(m);
   renderDuplex(m);
   renderBoardMode(m);
+  renderRecord(m);
   renderPoll(m);
   renderAbout(m);
   renderAimeeAsk(m);

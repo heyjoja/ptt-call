@@ -5,6 +5,7 @@ import { clearAbout } from "./about.js";
 import { resetPoll } from "./poll.js";
 import { resetNotes } from "./notes.js";
 import { renderBoardMode } from "./board_mode.js";
+import { renderRecord } from "./record.js";
 import { setTab } from "./tabs.js";
 import { clearSession } from "./session.js";
 import { $, state } from "./state.js";
@@ -51,6 +52,7 @@ export function showView(view) {  // "lobby" (join form) or "live" (the meeting)
   resetPoll();  // nothing of the meeting is left on the page: not its poll, its notes, its whiteboard mode or its tab
   resetNotes();
   renderBoardMode({ board: false, roles: {} });
+  renderRecord({ roles: {} });
   setTab("meeting");
   if ($("poll-dialog").open) $("poll-dialog").close();  // and no pop-up is left over
   $("spot-info").replaceChildren();  // nothing of the meeting stays hanging once you are out of it
