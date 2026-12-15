@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- ADR 0088 (proposed, not built): playing Aimee's answer from Bunny instead of LiveKit would save almost nothing, because LiveKit bills WebRTC minutes per connected person and only the downstream transfer (about $0.0004 per call to 30 people) grows with listeners.
 - `notes.pdf` opens with a fact sheet of the call (title, code, date, duration, who was in it, agenda) before the notes, and once everything is in S3 the meeting's `data/<code>/` folder is deleted (ADR 0087).
 - When a meeting ends its pictures, whiteboard (an SVG) and notes (a PDF) are saved in the S3 storage in `<meeting code>/`, and the call audio goes in `<meeting code>/record/` instead of `record/<meeting code>/` (ADR 0086); `PTT_RECORD_PREFIX` is gone.
 - A moderator's record button beside the share-link button saves the call's audio, one file per microphone track, to Bunny Storage under `record/<meeting code>/`; the dot blinks red for everybody while it records, and everybody is told in words when it starts or stops and when they arrive during it. Off unless the five `PTT_RECORD_S3_*` settings are set (ADR 0084).
