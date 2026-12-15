@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 
 from ptt_call.floor import Event
-from ptt_call.store_types import Saved
+from ptt_call.store_types import Person, Saved
 
 
 class NullStore:
@@ -20,6 +20,9 @@ class NullStore:
 
     def role_of(self, user: str) -> str:
         return "participant"
+
+    def people(self) -> tuple[Person, ...]:
+        return ()
 
     def close(self) -> None:
         return None

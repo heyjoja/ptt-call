@@ -108,19 +108,23 @@ class MeetingStore(People):
         hands = self._conn.execute(
             "SELECT user FROM queue WHERE kind = 'hands' ORDER BY position"
         )
-        people = self._conn.execute(
-            "SELECT user, role, connected FROM participants ORDER BY first_seen, user"
-        )
         return Restored(
             Limits(turn, claim),
             creator,
             Saved(
                 bool(duplex), bool(ended), tuple(row[0] for row in hands), bool(board)
             ),
-            tuple(Person(user, role, bool(on)) for user, role, on in people),
+            self.people(),
             _age(created),
             About(title, _topics(agenda)),
         )
+
+    def people(self) -> tuple[Person, ...]:
+        """Everybody who ever came into the meeting, in the order they first did."""
+        rows = self._conn.execute(
+            "SELECT user, role, connected FROM participants ORDER BY first_seen, user"
+        )
+        return tuple(Person(user, role, bool(on)) for user, role, on in rows)
 
     def record(
         self, events: list[Event], saved: Saved, roles: Mapping[str, str]

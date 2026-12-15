@@ -20,6 +20,10 @@ class Snapshots:
         self._folder = folder  # None: meetings are not saved, so neither are pictures
         self._last: dict[str, float] = {}
 
+    def files(self) -> list[Path]:
+        """The pictures taken so far, oldest first."""
+        return sorted(self._folder.glob("*.jpg")) if self._folder else []
+
     def save(self, user: str, data: str, now: float) -> str | None:
         """The file name, or None when the picture was refused."""
         if self._folder is None or now - self._last.get(user, -EVERY) < EVERY:

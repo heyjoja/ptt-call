@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 ### Added
-- A moderator's record button beside the share-link button saves the call's audio, one file per microphone track, to Bunny Storage under `record/<meeting code>/`; the dot blinks red for everybody while it records. Off unless the five `PTT_RECORD_S3_*` settings are set (ADR 0084).
+- `notes.pdf` opens with a fact sheet of the call (title, code, date, duration, who was in it, agenda) before the notes, and once everything is in S3 the meeting's `data/<code>/` folder is deleted (ADR 0087).
+- When a meeting ends its pictures, whiteboard (an SVG) and notes (a PDF) are saved in the S3 storage in `<meeting code>/`, and the call audio goes in `<meeting code>/record/` instead of `record/<meeting code>/` (ADR 0086); `PTT_RECORD_PREFIX` is gone.
+- A moderator's record button beside the share-link button saves the call's audio, one file per microphone track, to Bunny Storage under `record/<meeting code>/`; the dot blinks red for everybody while it records, and everybody is told in words when it starts or stops and when they arrive during it. Off unless the five `PTT_RECORD_S3_*` settings are set (ADR 0084).
 - Whiteboard: rectangles, squares, circles and texts can be dragged with a new Move tool (open hand over them, closed while dragging; pen strokes and lines stay put). The server keeps and shares the new place (`wb_move`), also after a restart (ADR 0083).
 - The row of people's cards can be dragged with the mouse (ADR 0081): an open hand over it, a closed one while dragging, with the main or the right button (no menu opens). A click still reaches the card; a drag never does. Touch screens keep their own swipe.
 - A meeting can have a title and an agenda, both optional (ADR 0080): the create form has an "About this meeting" block (a title and one topic per line). The title appears in the header and in the browser tab ("Aura | Daily"); the agenda is a numbered list in a new "Agenda" tab of the right panel (only when there is one; with the rules on a phone). They are saved in `chat.sqlite` (columns added to meetings saved before) and cannot be edited afterwards. Unit tests written, not run.

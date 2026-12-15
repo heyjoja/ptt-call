@@ -5,7 +5,9 @@ import logging
 import secrets
 from pathlib import Path
 
+from ptt_call.archive import Archive, collect
 from ptt_call.livekit_gate import Audio
+from ptt_call.local_files import forget
 from ptt_call.meeting_factory import build_room
 from ptt_call.notes import Notes
 from ptt_call.polls import Polls
@@ -33,6 +35,9 @@ class Hub:
         self.audio: Audio | None = None  # set by the app when LiveKit is configured
         self.recordings: LiveKitRecordings | None = (
             None  # set by the app when audio and storage are configured (ADR 0084)
+        )
+        self.archive: Archive | None = (
+            None  # keeps the pictures, whiteboard and notes of a meeting that ended (ADR 0086)
         )
         self.empty_limit = 120.0  # seconds an empty meeting lives before it is closed
         self.signal_every = 5.0  # seconds between heartbeats; the room judges silence in these units (ADR 0032)
@@ -99,7 +104,7 @@ class Hub:
             async with asyncio.timeout(self.tick_budget):
                 await room.tick(now)
                 if room.ended or self._expired(room, now):
-                    await self._drop(code, room)
+                    await self._drop(code, room, now)
         except Exception as error:  # noqa: BLE001 - one room's bug must not stop the others
             self._report(code, error)
         else:
@@ -118,10 +123,18 @@ class Hub:
     def _expired(self, room: Room, now: float) -> bool:
         return room.idle_since is not None and now - room.idle_since >= self.empty_limit
 
-    async def _drop(self, code: str, room: Room) -> None:
+    async def _drop(self, code: str, room: Room, now: float) -> None:
         self.rooms.pop(code, None)
         self.creators.pop(code, None)
         self._failing.discard(code)
+        uploads = (
+            collect(code, room, now) if self.archive else None
+        )  # read before the files are closed
         await room.audio.end()
         room.store.close()
         room.board.close()
+        if self.archive and uploads is not None:
+            # every file is safe in the storage: the local folder goes, unless the meeting was opened again meanwhile
+            self.archive.keep(
+                code, uploads, lambda: forget(self.data_dir, code, self.rooms)
+            )

@@ -11,6 +11,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, WebSocket
 
+from ptt_call.archive import Archive
 from ptt_call.hub import Hub
 from ptt_call.livekit_gate import Audio
 from ptt_call.meetings import add_meeting_routes
@@ -67,6 +68,7 @@ def _configure(hub: Hub) -> None:
     """The settings that come from the environment rather than from the arguments."""
     hub.audio = Audio.from_env()
     hub.recordings = LiveKitRecordings.from_env(hub.audio.cfg if hub.audio else None)
+    hub.archive = Archive.from_env()
     hub.data_dir = _data_dir()
     hub.empty_limit = _env_limit(None, "PTT_EMPTY_LIMIT", "120")
     hub.grace = _env_limit(None, "PTT_GRACE_LIMIT", "15")

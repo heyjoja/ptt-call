@@ -129,7 +129,7 @@ def test_a_meeting_that_expired_from_memory_can_be_reopened_from_disk(
 ) -> None:
     hub = hub_in(tmp_path)
     code, _, _ = run_a_meeting(hub)
-    asyncio.run(hub._drop(code, hub.rooms[code]))  # what the idle monitor does
+    asyncio.run(hub._drop(code, hub.rooms[code], 0.0))  # what the idle monitor does
     assert code not in hub.rooms
     again = hub.get(code)
     assert again is not None and again.duplex is True

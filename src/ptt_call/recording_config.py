@@ -10,7 +10,6 @@ class RecordingConfig(NamedTuple):
     bucket: str
     access_key: str
     secret: str
-    prefix: str = "record"  # the folder under which each meeting gets its own: <prefix>/<meeting code>/
 
     @classmethod
     def from_env(cls) -> Self | None:
@@ -18,7 +17,4 @@ class RecordingConfig(NamedTuple):
         values = {
             n.lower(): os.environ.get(f"PTT_RECORD_S3_{n}", "").strip() for n in names
         }
-        prefix = os.environ.get("PTT_RECORD_PREFIX", "record").strip().strip("/")
-        return (
-            cls(**values, prefix=prefix or "record") if all(values.values()) else None
-        )
+        return cls(**values) if all(values.values()) else None

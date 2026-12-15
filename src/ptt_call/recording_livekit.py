@@ -41,7 +41,7 @@ class LiveKitRecordings:
             access_key=cfg.access_key, secret=cfg.secret, region=cfg.region,
             endpoint=cfg.endpoint, bucket=cfg.bucket, force_path_style=True,
         )  # fmt: skip
-        path = f"{cfg.prefix}/{room}/{{time}}-{{publisher_identity}}"
+        path = f"{room}/record/{{time}}-{{publisher_identity}}"  # inside the meeting's own folder (ADR 0086)
         file = api.DirectFileOutput(filepath=path, s3=s3)
         request = api.TrackEgressRequest(room_name=room, track_id=track_id, file=file)
         return (await self._client().egress.start_track_egress(request)).egress_id

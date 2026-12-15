@@ -36,7 +36,7 @@ button.onclick = () => {
 const box = $("toast");
 let hide = 0;
 
-function say(text) {  // a message everybody sees for a few seconds, over the call
+export function say(text) {  // a message everybody sees for a few seconds, over the call
   box.textContent = text; box.hidden = false;
   clearTimeout(hide);
   hide = setTimeout(() => { box.hidden = true; }, 5000);
