@@ -69,7 +69,7 @@ class Archive:
         self._cfg, self._stt = (
             cfg,
             stt,
-        )  # no speech-to-text key: the audio is only kept, not transcribed (ADR 0088)
+        )  # no speech-to-text key: the audio is only kept, not transcribed (ADR 0089)
         self._tasks: set[asyncio.Task[None]] = (
             set()
         )  # kept so a running upload is not garbage collected

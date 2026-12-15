@@ -1,4 +1,4 @@
-"""Speech to text with OpenAI (ADR 0088): one audio file in, its text out. Standard library only, like the S3 calls."""
+"""Speech to text with OpenAI (ADR 0089): one audio file in, its text out. Standard library only, like the S3 calls."""
 
 import asyncio
 import json

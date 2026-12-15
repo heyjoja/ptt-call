@@ -1,4 +1,4 @@
-"""Signed requests to the S3 storage with the standard library (ADR 0086, 0088): AWS Signature V4, bucket in the path."""
+"""Signed requests to the S3 storage with the standard library (ADR 0086, 0089): AWS Signature V4, bucket in the path."""
 
 import asyncio
 import hashlib

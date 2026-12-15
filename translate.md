@@ -1,4 +1,4 @@
-# translate — turning the recorded audio into text an LLM can use (plan; the first version with OpenAI is built, see ADR 0088 and `transcript.md`; silence trimming and the LLM step are not)
+# translate — turning the recorded audio into text an LLM can use (plan; the first version with OpenAI is built, see ADR 0089 and `transcript.md`; silence trimming and the LLM step are not)
 
 Goal: after a call, every recorded voice becomes text, ordered in time and labelled with who spoke, so an LLM can
 write notes, minutes or answers from it. Speech-to-text is called "transcription"; "translation" (one language into
@@ -115,7 +115,7 @@ José wants to use this technique later to create **a silence-free copy of each 
   after the call ends as a background step like the archive; the original `.ogg` is left untouched.
 - Why: the shorter copy is what gets sent to the speech-to-text service (it is billed by audio length), and it is also
   quicker to listen to. The original stays as the faithful record of the call.
-- Before building: write ADR 0088 (or the next free number), measure the real saving on one recorded call, and decide
+- Before building: write ADR 0089 (or the next free number), measure the real saving on one recorded call, and decide
   who can read the trimmed copies. Not part of the first version of the transcription.
 
 ## What the LLM sees
@@ -142,8 +142,8 @@ translation). Keep the original text; store the translated one as `transcript.<l
   per-call limit of minutes keep it under control.
 - Credentials only in `.env` (`.env.example` gets the names), never in code.
 
-## Steps (RED-GREEN-VALIDATE, ADR 0088 first)
-1. ADR 0088: transcription of recorded calls (provider choice, consent wording, where the text is stored).
+## Steps (RED-GREEN-VALIDATE, ADR 0089 first)
+1. ADR 0089: transcription of recorded calls (provider choice, consent wording, where the text is stored).
 2. Pure parts with tests and a fake transcriber: parse the file name to person and start time, merge and sort
    segments, build `transcript.md`/`transcript.json`.
 3. `Transcriber` interface and the first real provider; try it on one real recording from a call.

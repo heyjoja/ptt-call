@@ -1,4 +1,4 @@
-"""Transcribe the recorded audio of one meeting and save the text next to it (ADR 0088).
+"""Transcribe the recorded audio of one meeting and save the text next to it (ADR 0089).
 
 Reads <code>/record/*.ogg from the S3 storage, one file per microphone track, and writes <code>/transcript.md and
 <code>/transcript.json. It runs by itself when a meeting ends (see archive.py) and by hand for any meeting:

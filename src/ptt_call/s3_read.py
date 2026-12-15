@@ -1,4 +1,4 @@
-"""Listing and reading what is in the S3 storage (ADR 0088)."""
+"""Listing and reading what is in the S3 storage (ADR 0089)."""
 
 import re
 from urllib.parse import quote

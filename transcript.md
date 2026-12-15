@@ -43,4 +43,4 @@ Fill one row per try: what was sent, what came out, what it cost, what was wrong
 ## Decisions taken so far
 - 2026-12-14: first provider is OpenAI (cheapest simple option; no Google Cloud copy step, no agent session). It stays
   behind one small interface so it can be swapped for a local Whisper or another service.
-- 2026-12-15: built (ADR 0088). The key is read from `.env`; after a recorded meeting ends the audio is transcribed and `<code>/transcript.md` is saved. A transcript can also be made by hand with `python -m ptt_call.transcribe_call <code>`.
+- 2026-12-15: built (ADR 0089). The key is read from `.env`; after a recorded meeting ends the audio is transcribed and `<code>/transcript.md` is saved. A transcript can also be made by hand with `python -m ptt_call.transcribe_call <code>`.

@@ -1,4 +1,4 @@
-# 0088 - Transcribing the recorded audio of a call with OpenAI, saved as transcript.md
+# 0089 - Transcribing the recorded audio of a call with OpenAI, saved as transcript.md
 
 - Status: accepted
 - Date: 2026-12-15

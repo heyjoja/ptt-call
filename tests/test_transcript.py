@@ -1,4 +1,4 @@
-"""The recorded audio of a call becomes <code>/transcript.md, one file per person put in time order (ADR 0088)."""
+"""The recorded audio of a call becomes <code>/transcript.md, one file per person put in time order (ADR 0089)."""
 
 import asyncio
 from datetime import UTC, datetime
