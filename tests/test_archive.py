@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from ptt_call.archive import Archive, collect, facts
+from ptt_call.archive import Archive, Keep, collect, facts
 from ptt_call.board_svg import board_svg
 from ptt_call.ficha import CallFacts, length
 from ptt_call.hub import Hub
@@ -15,7 +15,8 @@ from ptt_call.local_files import forget
 from ptt_call.notes_pdf import notes_pdf
 from ptt_call.pdf_doc import Line, make_pdf
 from ptt_call.recording_config import RecordingConfig
-from ptt_call.s3_put import Upload, _request
+from ptt_call.s3_http import S3Call, signed
+from ptt_call.s3_put import Upload
 from ptt_call.store_types import About, Person
 from ptt_call.whiteboard import CIRCLE, LINE, RECT, TEXT, Draft, Stroke
 from tests.room_support import Inbox
@@ -63,12 +64,14 @@ def test_the_archive_sends_everything_and_one_failure_does_not_stop_the_rest(
     monkeypatch.setattr("ptt_call.archive.put_object", fake_put)
     uploads = [Upload("c/a", b"1", "x"), Upload("c/b", b"2", "x")]
     done: list[int] = []
-    asyncio.run(Archive(CFG)._send("c", uploads, lambda: done.append(1)))
+    asyncio.run(Archive(CFG)._send(Keep("c", uploads, []), lambda: done.append(1)))
     assert sent == ["c/b"] and done == []  # one failed: the local folder stays
 
 
 def test_a_signed_request_names_the_bucket_in_the_path_and_signs_the_body() -> None:
-    request = _request(CFG, Upload("c o/notes.pdf", b"data", "application/pdf"))
+    request = signed(
+        CFG, S3Call("PUT", "c o/notes.pdf", body=b"data", kind="application/pdf")
+    )
     assert request.full_url == "https://s3.example.com/zone/c%20o/notes.pdf"
     assert (request.get_header("Authorization") or "").startswith(
         "AWS4-HMAC-SHA256 Credential=zone/"
@@ -140,8 +143,8 @@ def test_a_meeting_that_ends_is_handed_to_the_archive(tmp_path: Path) -> None:
     kept: list[str] = []
 
     class Fake:
-        def keep(self, code: str, uploads: list[Upload], done: object) -> None:
-            kept.append(code)
+        def keep(self, kept_: Keep, done: object) -> None:
+            kept.append(kept_.code)
 
     hub, code = meeting(tmp_path)
     hub.archive = Fake()  # type: ignore[assignment]
@@ -184,6 +187,8 @@ def test_once_everything_is_sent_the_folder_goes(
     monkeypatch.setattr("ptt_call.archive.put_object", fake_put)
     done: list[int] = []
     asyncio.run(
-        Archive(CFG)._send("c", [Upload("c/a", b"1", "x")], lambda: done.append(1))
+        Archive(CFG)._send(
+            Keep("c", [Upload("c/a", b"1", "x")], []), lambda: done.append(1)
+        )
     )
     assert done == [1]

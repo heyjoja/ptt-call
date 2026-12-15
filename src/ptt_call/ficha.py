@@ -34,6 +34,16 @@ def _who(person: Person) -> str:
     return f"•  {person.user}" + (f" ({role})" if role else "")
 
 
+def header(facts: CallFacts) -> list[str]:
+    """The top of transcript.md: what the call was, when, how long and who came."""
+    names = ", ".join(p.user for p in facts.people) or "-"
+    return [
+        f"# Transcripción — {facts.about.title or facts.code}",
+        f"Fecha: {facts.start:%d/%m/%Y %H:%M} · Duración: {length(facts.seconds)}",
+        f"Participantes: {names}",
+    ]
+
+
 def ficha(facts: CallFacts) -> list[Line]:
     rows = [Line("Ficha de la llamada", 20, True), Line("", 6)]
     if facts.about.title:

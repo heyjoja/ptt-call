@@ -5,7 +5,7 @@ import logging
 import secrets
 from pathlib import Path
 
-from ptt_call.archive import Archive, collect
+from ptt_call.archive import Archive, prepare
 from ptt_call.livekit_gate import Audio
 from ptt_call.local_files import forget
 from ptt_call.meeting_factory import build_room
@@ -127,14 +127,12 @@ class Hub:
         self.rooms.pop(code, None)
         self.creators.pop(code, None)
         self._failing.discard(code)
-        uploads = (
-            collect(code, room, now) if self.archive else None
+        kept = (
+            prepare(code, room, now) if self.archive else None
         )  # read before the files are closed
         await room.audio.end()
         room.store.close()
         room.board.close()
-        if self.archive and uploads is not None:
+        if self.archive and kept is not None:
             # every file is safe in the storage: the local folder goes, unless the meeting was opened again meanwhile
-            self.archive.keep(
-                code, uploads, lambda: forget(self.data_dir, code, self.rooms)
-            )
+            self.archive.keep(kept, lambda: forget(self.data_dir, code, self.rooms))

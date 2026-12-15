@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- When a recorded meeting ends its audio is transcribed with OpenAI (needs `OPENAI_API_KEY`) and `<code>/transcript.md` and `transcript.json` are saved next to it, one line per stretch of speech in time order; `python -m ptt_call.transcribe_call <code>` does it by hand (ADR 0088).
 - ADR 0088 (proposed, not built): playing Aimee's answer from Bunny instead of LiveKit would save almost nothing, because LiveKit bills WebRTC minutes per connected person and only the downstream transfer (about $0.0004 per call to 30 people) grows with listeners.
 - `notes.pdf` opens with a fact sheet of the call (title, code, date, duration, who was in it, agenda) before the notes, and once everything is in S3 the meeting's `data/<code>/` folder is deleted (ADR 0087).
 - When a meeting ends its pictures, whiteboard (an SVG) and notes (a PDF) are saved in the S3 storage in `<meeting code>/`, and the call audio goes in `<meeting code>/record/` instead of `record/<meeting code>/` (ADR 0086); `PTT_RECORD_PREFIX` is gone.
