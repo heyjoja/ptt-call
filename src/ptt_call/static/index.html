@@ -26,6 +26,11 @@
 <link rel="stylesheet" href="/static/notes.css">
 <link rel="stylesheet" href="/static/check.css">
 <link rel="stylesheet" href="/static/about.css">
+<link rel="stylesheet" href="/static/glass_bar.css">
+<link rel="stylesheet" href="/static/ring_avatar.css">
+<link rel="stylesheet" href="/static/wet_paint.css">
+<link rel="stylesheet" href="/static/glass_panels.css">
+<link rel="stylesheet" href="/static/lobby_lull.css">
 </head>
 <body data-view="lobby">
 <div id="entering" class="entering" hidden role="status" aria-live="polite">
@@ -92,42 +97,49 @@
         </div>
         <h2 data-i18n="lobby.title">Start or join a meeting</h2>
         <p class="hint" data-i18n="lobby.hint">Type your name, then join a meeting with its code or create a new one.</p>
-        <label><span data-i18n="lobby.name">Your name</span> <input id="user" form="join" placeholder="e.g. Juan Pérez" aria-label="Name" data-i18n-attr="placeholder:lobby.name.placeholder,aria-label:lobby.name.aria" autocomplete="name" required></label>
-        <fieldset class="checks">
-          <legend data-i18n="check.title">Check your devices</legend>
-          <div class="check-row">
-            <button type="button" id="check-mic" class="check-btn ghost" aria-pressed="false" aria-label="Test my microphone" title="Test my microphone" data-i18n-attr="aria-label:check.mic.start,title:check.mic.start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></button>
-            <button type="button" id="check-cam" class="check-btn ghost" aria-pressed="false" aria-label="Test my camera" title="Test my camera" data-i18n-attr="aria-label:check.cam.start,title:check.cam.start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></button>
+        <div class="lobby-form">
+          <label><span data-i18n="lobby.name">Your name</span> <input id="user" form="join" placeholder="e.g. Juan Pérez" aria-label="Name" data-i18n-attr="placeholder:lobby.name.placeholder,aria-label:lobby.name.aria" autocomplete="name" required></label>
+          <fieldset class="checks">
+            <legend data-i18n="check.title">Check your devices</legend>
+            <div class="check-row">
+              <button type="button" id="check-mic" class="check-btn ghost" aria-pressed="false" aria-label="Test my microphone" title="Test my microphone" data-i18n-attr="aria-label:check.mic.start,title:check.mic.start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></button>
+              <button type="button" id="check-cam" class="check-btn ghost" aria-pressed="false" aria-label="Test my camera" title="Test my camera" data-i18n-attr="aria-label:check.cam.start,title:check.cam.start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></button>
+            </div>
+            <span class="meter" id="check-meter" aria-hidden="true" hidden><i id="check-level"></i></span>
+            <p id="check-mic-say" class="hint" role="status"></p>
+            <label class="switch" id="check-blur-row" hidden><span data-i18n="blur.label">Blur my background</span><input type="checkbox" id="check-blur" role="switch"></label>
+            <video id="check-video" class="check-video" autoplay muted playsinline hidden></video>
+            <p id="check-cam-say" class="hint" role="status"></p>
+            <small data-i18n="check.private">Nothing is recorded or sent: you only see and hear yourself.</small>
+          </fieldset>
+          <div class="mode-choose">
+            <form id="join">
+              <label><span data-i18n="lobby.code">Meeting code</span> <input id="room" placeholder="e.g. a1B2c3D4" aria-label="Meeting code" data-i18n-attr="placeholder:lobby.code.placeholder,aria-label:lobby.code" autocomplete="off" required></label>
+              <button class="primary" data-i18n="lobby.join" title="Join the meeting with the name you typed" data-i18n-attr="title:tip.join">Join the meeting</button>
+            </form>
+            <p class="or"><span data-i18n="lobby.or">or</span></p>
+            <button id="create-open" type="button" class="ghost" data-i18n="lobby.create" title="Choose the rules and start a new meeting" data-i18n-attr="title:tip.createOpen">Create a meeting</button>
           </div>
-          <span class="meter" id="check-meter" aria-hidden="true" hidden><i id="check-level"></i></span>
-          <p id="check-mic-say" class="hint" role="status"></p>
-          <label class="switch" id="check-blur-row" hidden><span data-i18n="blur.label">Blur my background</span><input type="checkbox" id="check-blur" role="switch"></label>
-          <video id="check-video" class="check-video" autoplay muted playsinline hidden></video>
-          <p id="check-cam-say" class="hint" role="status"></p>
-          <small data-i18n="check.private">Nothing is recorded or sent: you only see and hear yourself.</small>
-        </fieldset>
-        <div class="mode-choose">
-          <form id="join">
-            <label><span data-i18n="lobby.code">Meeting code</span> <input id="room" placeholder="e.g. a1B2c3D4" aria-label="Meeting code" data-i18n-attr="placeholder:lobby.code.placeholder,aria-label:lobby.code" autocomplete="off" required></label>
-            <button class="primary" data-i18n="lobby.join" title="Join the meeting with the name you typed" data-i18n-attr="title:tip.join">Join the meeting</button>
-          </form>
-          <p class="or"><span data-i18n="lobby.or">or</span></p>
-          <button id="create-open" type="button" class="ghost" data-i18n="lobby.create" title="Choose the rules and start a new meeting" data-i18n-attr="title:tip.createOpen">Create a meeting</button>
-        </div>
-        <div class="mode-create">
-          <fieldset class="rules-form about-form">
-            <legend data-i18n="create.about">About this meeting (optional)</legend>
-            <label><span data-i18n="create.title">Title</span> <input id="new-title" type="text" maxlength="80" placeholder="e.g. Daily" aria-label="Title" data-i18n-attr="placeholder:create.title.placeholder,aria-label:create.title"></label>
-            <label><span data-i18n="create.agenda">Agenda: one topic per line</span> <textarea id="new-agenda" rows="3" maxlength="2500" placeholder="Status&#10;Blockers&#10;Next steps" aria-label="Agenda" data-i18n-attr="placeholder:create.agenda.placeholder,aria-label:create.agenda"></textarea></label>
-          </fieldset>
-          <fieldset class="rules-form">
-            <legend data-i18n="create.rules">Rules for this meeting</legend>
-            <label><span data-i18n="create.turn">Each turn lasts up to</span> <input id="new-turn" type="number" step="1" value="60" min="5" max="3600" aria-label="Turn limit in seconds" data-i18n-attr="aria-label:create.turn.aria"> <span data-i18n="create.unit">s</span></label>
-            <label><span data-i18n="create.claim">Time to start when called</span> <input id="new-claim" type="number" step="1" value="7" min="1" max="120" aria-label="Seconds to take your turn" data-i18n-attr="aria-label:create.claim.aria"> <span data-i18n="create.unit">s</span></label>
-            <small data-i18n="create.note">Everyone will see these rules. They cannot be changed once the meeting starts.</small>
-          </fieldset>
-          <button id="create" type="button" class="primary" data-i18n="create.start" title="Create the meeting and enter it as its main moderator" data-i18n-attr="title:tip.create">Start the meeting</button>
-          <button id="create-back" type="button" class="ghost" data-i18n="create.back" title="Go back to joining a meeting" data-i18n-attr="title:tip.createBack">Back</button>
+          <div class="mode-create">
+            <fieldset class="rules-form about-form">
+              <legend data-i18n="create.about">About this meeting (optional)</legend>
+              <label><span data-i18n="create.title">Title</span> <input id="new-title" type="text" maxlength="80" placeholder="e.g. Daily" aria-label="Title" data-i18n-attr="placeholder:create.title.placeholder,aria-label:create.title"></label>
+              <label><span data-i18n="create.agenda">Agenda: one topic per line</span> <textarea id="new-agenda" rows="3" maxlength="2500" placeholder="Status&#10;Blockers&#10;Next steps" aria-label="Agenda" data-i18n-attr="placeholder:create.agenda.placeholder,aria-label:create.agenda"></textarea></label>
+            </fieldset>
+            <fieldset class="rules-form mode-form">
+              <legend data-i18n="create.mode">How people talk</legend>
+              <label class="mode-opt"><input type="radio" name="new-mode" id="new-mode-open" value="open" checked><span class="mode-text"><b data-i18n="create.mode.open">Open microphones</b><small data-i18n="create.mode.open.hint">Everyone can talk at once.</small></span></label>
+              <label class="mode-opt"><input type="radio" name="new-mode" id="new-mode-ptt" value="ptt"><span class="mode-text"><b data-i18n="create.mode.ptt">Push to talk</b><small data-i18n="create.mode.ptt.hint">One person at a time: you ask for the floor and speak in turns.</small></span></label>
+            </fieldset>
+            <fieldset class="rules-form">
+              <legend data-i18n="create.rules">Rules for this meeting</legend>
+              <label><span data-i18n="create.turn">Each turn lasts up to</span> <input id="new-turn" type="number" step="1" value="60" min="5" max="3600" aria-label="Turn limit in seconds" data-i18n-attr="aria-label:create.turn.aria"> <span data-i18n="create.unit">s</span></label>
+              <label><span data-i18n="create.claim">Time to start when called</span> <input id="new-claim" type="number" step="1" value="7" min="1" max="120" aria-label="Seconds to take your turn" data-i18n-attr="aria-label:create.claim.aria"> <span data-i18n="create.unit">s</span></label>
+              <small data-i18n="create.note">Everyone will see these rules. They cannot be changed once the meeting starts.</small>
+            </fieldset>
+            <button id="create" type="button" class="primary" data-i18n="create.start" title="Create the meeting and enter it as its main moderator" data-i18n-attr="title:tip.create">Start the meeting</button>
+            <button id="create-back" type="button" class="ghost" data-i18n="create.back" title="Go back to joining a meeting" data-i18n-attr="title:tip.createBack">Back</button>
+          </div>
         </div>
       </div>
       <div id="screen-view" class="screen-view"></div>
@@ -184,7 +196,7 @@
       <button type="button" id="aimee-stop" class="ghost" data-i18n="aimee.stop" title="Make Aimee stop talking" data-i18n-attr="title:tip.aimeeStop">Stop her</button>
     </form>
     <div class="controls">
-      <div class="ctl-side ctl-left">
+      <div class="tools" role="toolbar" aria-label="Tools" data-i18n-attr="aria-label:tools.label">
         <button id="camera" type="button" hidden aria-pressed="false" aria-label="Turn the camera on" title="Turn the camera on" data-i18n-attr="aria-label:camera.on,title:camera.on">
           <svg class="cam-on" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
           <svg class="cam-off" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/><path d="m1 1 22 22"/></svg>
@@ -201,9 +213,6 @@
         <button id="board-toggle" type="button" hidden aria-pressed="false" aria-label="Show the whiteboard" title="Show the whiteboard" data-i18n-attr="aria-label:board.open,title:board.open">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21l4-4 4 4"/><path d="M7 12l3-3 3 2 3-3"/></svg>
         </button>
-      </div>
-      <button id="ptt" disabled data-i18n="talk.initial" title="Hold this button (or the Space bar) to talk, let go to stop" data-i18n-attr="title:tip.ptt">Hold to talk (or hold Space)</button>
-      <div class="ctl-side ctl-right">
         <button id="queue" type="button" disabled aria-label="Request the floor" title="Request the floor" data-i18n-attr="aria-label:hand.request,title:hand.request">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
         </button>
@@ -218,6 +227,7 @@
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/></svg>
         </button>
       </div>
+      <button id="ptt" disabled data-i18n="talk.initial" title="Hold this button (or the Space bar) to talk, let go to stop" data-i18n-attr="title:tip.ptt">Hold to talk (or hold Space)</button>
     </div>
   </main>
 

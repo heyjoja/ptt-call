@@ -21,7 +21,7 @@ function openSharedLink() {
 const say = (text) => { $("status").textContent = text; };
 
 const FIELDS = [["new-turn", "turn_limit"], ["new-claim", "claim_limit"]];
-const chosenRules = () => Object.fromEntries(FIELDS.filter(([id]) => $(id).value !== "").map(([id, key]) => [key, Number($(id).value)]));
+const chosenRules = () => ({ ...Object.fromEntries(FIELDS.filter(([id]) => $(id).value !== "").map(([id, key]) => [key, Number($(id).value)])), mode: document.querySelector('input[name="new-mode"]:checked')?.value || "open" });  // how the meeting starts: open microphones (the default) or push to talk (ADR 0124)
 const chosenAbout = () => {  // the title and the agenda are optional: only what was written is sent
   const title = $("new-title").value.trim(), agenda = $("new-agenda").value.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 20);
   return { ...(title ? { title } : {}), ...(agenda.length ? { agenda } : {}) };

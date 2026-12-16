@@ -1,0 +1,64 @@
+/* The people's cards as ring avatars (ADR 0091, 0101, 0103), after Construct Design's "Ring avatar" with shape circle, size 96: a
+   face in a circle inside a thin ring. Grey and still while the person is quiet; the spectral colours, still, while they speak;
+   the face dips while they speak. The band is 3 px (the component's would be 4.6 px) so it takes little room.
+   Colours are the app's Aura ones; the spring and the timings are the component's. Loaded last. Board dots and the big
+   spotlight picture keep their look. */
+:root { --rv-band: 3px; --rv-inset: calc(var(--rv-band) * 2.4); --rv-spring: cubic-bezier(.3, 1.4, .5, 1); }
+
+.ring { display: none; }
+body:not([data-people="aside"]) .tile:not(.spot) .ring { display: block; position: absolute; inset: 0; z-index: 0; border-radius: inherit; padding: var(--rv-band); overflow: hidden; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }  /* a true ring: the padding is the ring, the content box is cut out of it */
+.ring-turn, .ring-hue, .ring-grey { position: absolute; inset: -30%; border-radius: 50%; }
+.ring-turn { animation: none; }  /* nothing turns: the ring is grey when quiet and a still colour when speaking (ADR 0103) */
+.ring-hue { inset: 0; opacity: 0; background: conic-gradient(#ff6b6b, #ffd646, #46dcff, #b86eff, #ff6b6b); transition: opacity 320ms ease; }
+.ring-grey { background: rgba(110, 122, 160, .55); opacity: 1; transition: opacity 320ms ease; }  /* quiet: a grey ring */
+
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art {
+  display: grid; place-items: center; grid-template-areas: none; grid-template-columns: minmax(0, 1fr); gap: 0; position: relative; container-type: inline-size;
+  width: 96px; align-self: center; aspect-ratio: 1; padding: 0; margin-bottom: 30px; border: 0; border-radius: 50%; background: none; box-shadow: none;
+}
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art::before { content: none; }
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .avatar { grid-area: auto; position: absolute; inset: var(--rv-inset); z-index: 1; width: calc(100% - var(--rv-inset) * 2); height: calc(100% - var(--rv-inset) * 2); font-size: 30cqw; box-shadow: none; animation: none; transition: transform 380ms var(--rv-spring); }
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .cam { inset: var(--rv-inset); width: calc(100% - var(--rv-inset) * 2); height: calc(100% - var(--rv-inset) * 2); border-radius: 50%; z-index: 1; transition: transform 380ms var(--rv-spring); }
+
+/* name, badges and signal: the name under the ring like the component's caption, badges and signal at the top corners */
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art > .pill { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); z-index: 3; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding: 2px 12px; grid-area: auto; }
+/* the small marks sit on the circle's edge, one at each diagonal, as little round glass chips (ADR 0114), after the live dot of
+   Construct Design's "Contact pill": a small solid mark pinned to the portrait's rim with a ring of the surface colour.
+   NE: the role star; NW: the raised hand; SW: the connection, a small green, amber or red dot (ADR 0115); SE: whether the voice agent is in the call (a live dot that pings). */
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art > .tags { display: contents; }
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art :is(.badge.icon, .state.icon) {
+  position: absolute; z-index: 3; box-sizing: border-box; width: 22px; height: 22px; padding: 0; margin: 0; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, .2); color: #fff; -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .34), 0 4px 10px -4px rgba(0, 0, 0, .5); grid-area: auto; gap: 0;
+}
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art :is(.badge.icon, .state.icon) svg { width: 12px; height: 12px; }
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .badge.icon { right: 3px; top: 3px; }  /* NE: the role */
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .badge.role-main svg { fill: #ffd646; stroke: #b07d00; }
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .badge.role-moderator svg { stroke: #fff; }
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .state.icon { left: 3px; top: 3px; right: auto; }  /* NW: the raised hand */
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .state.icon.pending, body:not([data-people="aside"]) .roster .tile:not(.spot) .art .state.icon { color: #ffd646; }
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .signal.signal { position: absolute; z-index: 3; left: 8px; bottom: 8px; right: auto; top: auto; margin: 0; }  /* SW: the connection, a small dot */
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .state:not(.icon) { position: absolute; z-index: 3; top: -9px; left: 50%; right: auto; transform: translateX(-50%); margin: 0; padding: 2px 10px; background: rgba(38, 162, 105, .85); color: #fff; font-size: 11px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }  /* the words while someone speaks: a small green glass pill above the ring */
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .agent-dot { position: absolute; z-index: 3; right: 8px; bottom: 8px; width: 12px; height: 12px; margin: 0; box-shadow: 0 0 0 2px rgba(18, 34, 84, .95); animation: none; }  /* SE: the agent's live dot */
+body:not([data-people="aside"]) .roster .tile:not(.spot) .art .agent-dot.live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--green); animation: rv-ping 2.2s cubic-bezier(.2, .8, .2, 1) infinite; }
+@keyframes rv-ping { 0% { transform: scale(1); opacity: .75; } 80%, 100% { transform: scale(2.6); opacity: 0; } }
+
+/* speaking: the coloured ring, still (no dashes, no turn) and the face dips */
+.tile.speaking .art .ring-hue, .art:has(.avatar.speaking-now) .ring-hue { opacity: 1; }
+.tile.speaking .art .ring-grey, .art:has(.avatar.speaking-now) .ring-grey { opacity: 0; }
+body:not([data-people="aside"]) .tile.speaking .art .avatar, body:not([data-people="aside"]) .art:has(.avatar.speaking-now) .avatar,
+body:not([data-people="aside"]) .tile.speaking .art .cam, body:not([data-people="aside"]) .art:has(.avatar.speaking-now) .cam { transform: scale(.94); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-turn, .ring-hue, .agent-dot::after { animation: none !important; }
+  .art .avatar, .art .cam, .ring-grey { transition-duration: 1ms !important; }
+}
+
+/* the connection is a small dot, green, amber or red, wherever it shows (ADR 0115); the three bars are hidden, the words stay in its title */
+.signal.signal { display: inline-block; width: 11px; height: 11px; padding: 0; gap: 0; border-radius: 50%; background: #9aa3b8; box-shadow: 0 0 0 2px rgba(18, 34, 84, .95); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.signal.signal[data-level="2"] { background: var(--green); }
+.signal.signal[data-level="1"] { background: var(--amber); }
+.signal.signal[data-level="0"] { background: var(--red); }
+.signal.signal i { display: none; }

@@ -18,4 +18,6 @@ def add_meeting_routes(app: FastAPI, hub: Hub) -> None:
         code, token = hub.create(
             time.monotonic(), rules.turn_limit, rules.claim_limit, rules.about()
         )
+        if rules.mode == "open":
+            hub.rooms[code].start_open()
         return {"code": code, "token": token}

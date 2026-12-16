@@ -1,6 +1,6 @@
 """The rules a meeting is created with (ADR 0021): how long a turn lasts and how long you have to start it."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -24,6 +24,10 @@ class Rules(BaseModel):
     agenda: list[Annotated[str, Field(max_length=120)]] | None = Field(
         default=None, max_length=MAX_TOPICS
     )  # optional: the topics of the meeting, in order
+
+    mode: Literal["open", "ptt"] | None = (
+        None  # how the meeting starts: open microphones, or push to talk (ADR 0124); left out = push to talk, as before
+    )
 
     def about(self) -> About:
         """The title and the topics, trimmed; empty lines are not topics."""

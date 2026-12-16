@@ -89,6 +89,11 @@ class Room:
         self.idle_since: float | None = None  # when the last person left
         self.started = 0.0  # when the call began: the clock the page shows (ADR 0059)
 
+    def start_open(self) -> None:
+        """The meeting begins with open microphones and not with a floor (ADR 0124); saved like the moderator's switch."""
+        self.duplex = True
+        self.store.record([], Saved(True, False, (), self.board_on), self.roles.by_user)
+
     async def join(self, user: str, send: Send, now: float) -> None:
         if user in self.members or user in self.reserved:
             raise ValueError("name already taken in this room")

@@ -2,6 +2,42 @@
 
 ## [Unreleased]
 ### Added
+- When a meeting is created the creator chooses how it starts: "Micrófono abierto" (the default) or "Pulsar para hablar"; the choice is saved with the meeting (ADR 0124).
+
+### Changed
+- The start form's sections have bigger headings (22 px bold) and more air between them, so each thing asked for reads as its own block (ADR 0122).
+- The start form's fields have the same clear glass as the microphone and camera keys (ADR 0121).
+- The start form's placeholders are smaller and light, 13 px at weight 300 (ADR 0120).
+- Trial: the start form's sections (device check, about the meeting, rules) have no card behind them (ADR 0117).
+- In the start form the "Aura" header and the title stay fixed and only the form scrolls, on a computer (ADR 0118).
+- The start form follows Construct Design's "Lull" onboarding on a computer: a heavy white title, frosted pill fields, frosted cards, and a dark pill button with an arrow disc and a blue glow (ADR 0117).
+
+### Fixed
+- A space can be typed in the agenda (and any text area): the space bar's push-to-talk shortcut ignored inputs but not text areas and swallowed the key (ADR 0123).
+- The right panel's titles and text use the main panel's type: light titles, tight tracking, the same soft shadow (ADR 0116).
+- The connection is a small green, amber or red dot instead of three bars, and your own card has no "give the floor" or "make moderator" buttons; the server also ignores a moderator giving the floor to themselves (ADR 0115).
+- The small marks on the people's cards (role star, raised hand, connection, agent dot) are round glass chips pinned to the circle's rim, one at each diagonal, with a pinging live dot for the voice agent, after Construct Design's "Contact pill" (ADR 0114).
+- The whiteboard view has air between its elements (32 px under the clock, 16 and 14 px between the speaker row, the tools and the board) and its speaker line has no white chip (ADR 0113).
+- The header's letters are the same with the whiteboard on: the title, date and stage title keep their colour and weight (ADR 0112).
+- The whiteboard can be shown while a poll is open: it takes the poll's place, and the poll stays open and comes back when the board is hidden (ADR 0111).
+- The language menu opens above the main panel instead of under it, and both languages are readable (ADR 0110).
+
+### Changed
+- The poll section has no card of its own: it sits on the main panel's glass, with only its option keys raised (ADR 0109).
+- Polls on the main panel are glass like the rest: a glass card, glass option keys with white words, light bars (ADR 0108). The creation dialog is unchanged.
+- While a screen is shared the people move to the right panel as circles, as with the whiteboard, and the screen fills the main panel (ADR 0107).
+- The header is on one line at any window height: the record, link and open-panel buttons and the clock share the same centre (ADR 0105, 0106); the open-panel button has a single definition.
+- The header's record and link buttons sit 12 px from the clock, and the button that opens the right panel is a round white 44 px button like them (ADR 0104, on a computer).
+- The people's rings are grey and still when the person is quiet, and the spectral colours, still, while they speak; nothing turns any more (ADR 0103, partly replaces ADR 0101).
+- The words on the main panel (the "Aura" title, "La palabra está libre", its hint and the speaker line) have no background chips any more; they sit on the glass in white (ADR 0102).
+- The people's cards are circular ring avatars of 96 px (ADR 0101, replaces ADR 0091's squircle): the Aura-coloured ring turns slowly (7 s) when the person is quiet and breaks into spinning dashes while they speak, with the name under the circle.
+- The main panel's titles follow the "Alarm cards" type on a computer: "Aura", the stage's title and the clock are light 300 with tight letter-spacing and a soft shadow, small labels in 62% white, and the stage's chips are dark glass (ADR 0100). Adds the Poppins 300 font file (7.8 KB, from the same `@fontsource/poppins` 5.3.1 package).
+- The main panel is frosted glass like the sidebars, with the same rim and glow but lighter so the paint shows through; the clock is a glass pill without the notch, and the title and stage words sit on dark glass with white words (ADR 0099, on a computer).
+- The wet paint is the background of the whole page on a computer (rail, main panel, right panel and lobby), not only the main panel; the main panel and the spotlight card are transparent over it (ADR 0097, first step; the side panels still have their own gradient).
+- The left rail and the right panel are frosted glass over the page's paint on a computer, after Construct Design's "Alarm cards": glass slabs and cards with a hairline rim, round glass keys, white words and the accent on the chosen tab (ADR 0098, replaces ADR 0096); the logo sits on a white disc so it stays visible.
+- The wet-paint background is behind the whole main panel on a computer (ADR 0094); the "alone with Aimee" spotlight of ADR 0093 is gone. Its colours are four fixed ones, navy #0a1a3c, blue #2f6bff, light blue #bfe6ff and near white #f4f7fb, and the title and stage words sit on a little glass so they stay readable (ADR 0095).
+
+### Added
 - When a recorded meeting ends its audio is transcribed with OpenAI (needs `OPENAI_API_KEY`) and `<code>/transcript.md` and `transcript.json` are saved next to it, one line per stretch of speech in time order; `python -m ptt_call.transcribe_call <code>` does it by hand (ADR 0089).
 - ADR 0088 (proposed, not built): playing Aimee's answer from Bunny instead of LiveKit would save almost nothing, because LiveKit bills WebRTC minutes per connected person and only the downstream transfer (about $0.0004 per call to 30 people) grows with listeners.
 - `notes.pdf` opens with a fact sheet of the call (title, code, date, duration, who was in it, agenda) before the notes, and once everything is in S3 the meeting's `data/<code>/` folder is deleted (ADR 0087).
@@ -42,6 +78,9 @@
 - Shared whiteboard (ADR 0044, 0047): a whiteboard icon in the button bar, shown only to moderators, turns on a board for the whole meeting (off by default: the page stays as it was). Everybody then draws on it at the same time (pen, eraser, undo, 8 colours, 3 line widths); each person's mouse shows on it with their name. It is saved in `data/<code>/whiteboard.sqlite` next to `chat.sqlite` (0600, WAL), written as strokes are finished, and comes back after a restart. The server keeps the order of every change and fans it out over the existing WebSocket (new messages `wb_pts`, `wb_stroke`, `wb_erase`, `wb_undo`, `cursor`; `wb_state` and `wb_full` come back), with limits it checks itself: 512 points per stroke, 5000 strokes and 400 000 numbers per board, one live piece or mouse position per person every 25 ms. No new dependency: `sqlite-sync` and `sqlite-js` were read and rejected (ADR 0045). On a phone the board has its own tab (ADR 0046).
 - A button in the top-right corner of the right panel hides it (and its twin in the same corner of the middle shows it again), giving the middle more room (ADR 0039).
 ### Changed
+- The spotlight's background is a living wet-paint gradient (ADR 0092): four soft colours made from the person's hue drift and fold into each other and twist around the pointer; WebGL at 30 frames a second only while visible, with a still CSS gradient if WebGL is refused.
+- The people's cards are ring avatars (ADR 0091): a face in a rounded square inside a thin grey ring, which turns into spinning colour dashes while the person speaks; the name, badges and signal sit on the ring's edge.
+- The button bar is glass (ADR 0090): the tools live in one translucent pill and the talk button is a round glass key beside it, replacing the equal-halves layout of ADR 0085; a tool that is on shows a soft blue lozenge.
 - The talk button is in the exact middle of the button bar (two halves of equal width, ADR 0085), the record button sits beside the link button, and with the right panel closed the button that opens it sits in the header row instead of under the clock tab.
 - Whiteboard text is written on the board itself, where it was tapped, in its colour and size, instead of in the browser's pop-up (Enter or a tap elsewhere puts it, Escape drops it).
 - The join form's device check: the microphone and camera buttons are side by side, the sound bar shows only while the microphone test runs, and the "Blur my background" switch only while the camera test runs. A blur chosen there is used in the call (it was already one preference).

@@ -48,7 +48,8 @@ function up() {
   }, TAIL_STEP_MS);
   state.refresh();
 }
-const isSpace = (e) => e.code === "Space" && e.target.tagName !== "INPUT" && !e.target.isContentEditable;  // typing is not talking
+const TYPING = new Set(["INPUT", "TEXTAREA", "SELECT"]);  // a field that takes words: its spaces are spaces (ADR 0123)
+const isSpace = (e) => e.code === "Space" && !TYPING.has(e.target.tagName) && !e.target.isContentEditable;  // typing is not talking
 
 $("ptt").onpointerdown = (event) => {
   try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* a synthetic event has no real pointer */ }  // the press survives a finger that drifts or a button that changes size

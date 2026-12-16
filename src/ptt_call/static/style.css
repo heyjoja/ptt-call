@@ -1,4 +1,5 @@
 /* Base and layout (ADR 0020). Colors and type follow the reference design: soft panels, blue accent. */
+@font-face { font-family: "Poppins"; font-weight: 300; font-display: swap; src: url("/static/vendor/fonts/poppins-latin-300-normal.woff2") format("woff2"); }
 @font-face { font-family: "Poppins"; font-weight: 400; font-display: swap; src: url("/static/vendor/fonts/poppins-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Poppins"; font-weight: 500; font-display: swap; src: url("/static/vendor/fonts/poppins-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Poppins"; font-weight: 600; font-display: swap; src: url("/static/vendor/fonts/poppins-latin-600-normal.woff2") format("woff2"); }

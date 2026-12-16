@@ -53,7 +53,6 @@
   .main-scroll { padding-bottom: 0; }  /* the phone keeps a free strip under the page for the bar instead */
   body[data-view="live"] .app { padding-bottom: calc(var(--bar-h, 72px) + 20px + env(safe-area-inset-bottom)); }
   body[data-view="live"] .controls { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 0 12px; gap: 8px; flex-wrap: wrap; }
-  .ctl-side { display: contents; }  /* the phone keeps one row: the talk button sits between the two groups */
   .controls button { flex: 1 1 0; }
   #ptt { order: 1; }  /* as before: the buttons in a row, the talk button under them */
   #queue, #speaker, #board-toggle, #aimee-ask, #poll-open, #camera, #blur, #share-screen, #snapshot { flex: 0 0 52px; width: 52px; height: 52px; }

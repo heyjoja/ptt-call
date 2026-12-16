@@ -8,6 +8,9 @@ import { t } from "./i18n.js";
 import { handIcon, starIcon } from "./icons.js";
 import { videoOf } from "./camera.js";
 import { screenOf } from "./share.js";
+import { ringOf } from "./ring.js";
+import { aside } from "./board_mode.js";
+import "./paint.js";  // the wet paint behind the main panel draws itself (ADR 0092, 0095)
 
 const ROLE = { main: "role.main", moderator: "role.moderator" };
 const STATE = { speaking: "state.speaking", pending: "state.pending", hand: "state.hand", waiting: "state.waiting" };
@@ -37,7 +40,9 @@ function roleBadge(kind, words) {  // a star, never words: gold and filled for t
   return iconBadge(`badge icon role-${kind}`, words, starIcon());
 }
 
-const spotlight = (m, u) => !m.board && m.members.length === 2 && m.members.includes(me()) && u !== me() && m.members.includes(u);  // two people: the other one fills the panel (ADR 0062)
+const isGuest = (m, u) => (m.guests || []).includes(u);  // in the call right now
+const twoPeople = (m, u) => m.members.length === 2 && m.members.includes(me()) && m.members.includes(u);  // two people: the other one fills the panel (ADR 0062)
+const spotlight = (m, u) => !aside(m) && u !== me() && twoPeople(m, u);  // no spotlight while the people are in the right panel
 
 const placeSpotlight = (m) => { document.body.dataset.spotlight = m.members.some((u) => spotlight(m, u)) ? "on" : "off"; };
 
@@ -49,7 +54,6 @@ addEventListener("resize", placeCards);
 
 let spotInfo = [];
 
-const isGuest = (m, u) => (m.guests || []).includes(u);  // in the call right now
 const agentNames = (m) => [...new Set([...(m.reserved || []), ...(m.guests || [])])];  // every voice agent of this meeting, there or not (ADR 0066)
 
 function agentDot(m, u) {  // yellow: on standby, she comes when a moderator calls her; green: she is in the call answering
@@ -73,7 +77,7 @@ function tile(m, u) {
   const info = [el("span", who(u), { className: "pill" }), row("tags", badges.filter(Boolean)), ...(agent ? [] : [signalIcon(u)])];  // a voice agent has no connection to measure
   const spot = spotlight(m, u);
   if (spot) spotInfo = info;  // the spotlight's name, badges and signal go up next to the link button (ADR 0062)
-  const art = row("art", [avatar(u), ...(spot ? [] : info)]);
+  const art = row("art", [...(spot ? [] : [ringOf()]), avatar(u), ...(spot ? [] : info)]);
   const video = screenOf(u) || videoOf(u);  // a shared screen is shown in place of the camera, and of the initials
   if (video) { art.prepend(video); art.classList.add("has-video"); }
   const li = el("li", "", { className: "tile " + code, tabIndex: 0 });
@@ -83,7 +87,7 @@ function tile(m, u) {
   li.classList.toggle("picked", u === picked);
   li.classList.toggle("spot", spot);
   li.append(el("span", label, { className: "sr-only" }), art);
-  if (!m.board) {  // the classic view: the actions sit in the tile
+  if (!aside(m)) {  // the classic view: the actions sit in the tile
     const actions = memberActions(m, u);
     if (actions.length) li.append(row("actions", actions));
     return li;
@@ -101,7 +105,7 @@ function pick(user) {
 }
 
 function renderPerson(m) {
-  if (!m.board || !m.members.includes(picked)) picked = null;
+  if (!aside(m) || !m.members.includes(picked)) picked = null;
   $("person").hidden = !picked;
   if (!picked) return;
   const role = ROLE[m.roles[picked]];

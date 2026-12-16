@@ -8,14 +8,21 @@ import { leaveFull } from "./board_full.js";
 
 const isMod = (m) => ["main", "moderator"].includes(m.roles[me()]);
 
+/* The people go to the right panel as circles while the whiteboard is on, and also while a screen is shared (ADR 0107). */
+export const aside = (m) => Boolean(m.board) || document.body.dataset.screen === "on";
+
 export function renderBoardMode(m) {
-  const on = Boolean(m.board), roster = document.querySelector(".roster");
+  const on = Boolean(m.board), roster = document.querySelector(".roster"), people = aside(m);
   const mode = on ? "on" : "off";
+  if (document.body.dataset.people !== (people ? "aside" : "stage")) {
+    document.body.dataset.people = people ? "aside" : "stage";
+    if (people) $("person").before(roster);
+    else document.querySelector(".stage").after(roster);
+  }
   if (document.body.dataset.board !== mode) {
     document.body.dataset.board = mode;
-    if (on) { $("person").before(roster); setTab("board"); }  // people into the right panel; a phone opens on the board, also for somebody who joins late
-    else { leaveFull(); document.querySelector(".stage").after(roster); if (document.body.dataset.tab === "board") setTab("meeting"); }
-    if (on) requestAnimationFrame(repaint);
+    if (on) { setTab("board"); requestAnimationFrame(repaint); }  // a phone opens on the board, also for somebody who joins late
+    else { leaveFull(); if (document.body.dataset.tab === "board") setTab("meeting"); }
   }
   const toggle = $("board-toggle"), words = t(on ? "board.close" : "board.open");
   toggle.hidden = !isMod(m);

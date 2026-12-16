@@ -1,0 +1,70 @@
+/* The button bar as glass (ADR 0090), after Construct Design's "Glass tabs": the tools live together in one glass pill and
+   the talk button stands apart as a round glass key. Colours are the app's own (light glass, blue icons); the springs and
+   timings are the component's. Loaded last so it wins over the older per-button styles. */
+:root {
+  --glass: rgba(255, 255, 255, .42);
+  --glass-edge: rgba(255, 255, 255, .78);
+  --gb-spring: cubic-bezier(.3, 1.4, .5, 1);
+  --gb-out: cubic-bezier(.2, .8, .2, 1);
+  --key: calc(var(--btn) + 10px);  /* the talk key is as tall as the pill: the buttons plus its 5 px padding */
+}
+@media (min-width: 761px) { :root { --lift: calc(clamp(12px, 3vh, 30px) + var(--key) + 16px); } }
+
+.controls { flex-wrap: nowrap; align-items: flex-end; gap: 16px; }
+.tools, #ptt {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1.5px 0 rgba(255, 255, 255, .9), 0 14px 30px -14px rgba(31, 45, 90, .38);
+  border: 0;
+}
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; padding: 5px; border-radius: calc(var(--key) / 2); min-width: 0; max-width: calc(100% - var(--key) - 16px); }
+.tools > :not([hidden]) { display: inline-flex; }
+
+/* inside the pill the tools are bare: no card of their own (the ids beat the older per-button styles), a soft lozenge when they are on */
+.tools #queue, .tools #speaker, .tools #board-toggle, .tools #aimee-ask, .tools #poll-open, .tools #camera, .tools #blur, .tools #share-screen, .tools #snapshot { background: transparent; box-shadow: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--blue); transition: background 260ms ease, color 260ms ease; }
+.tools #queue svg, .tools #speaker svg, .tools #board-toggle svg, .tools #aimee-ask svg, .tools #poll-open svg, .tools #camera svg, .tools #blur svg, .tools #share-screen svg, .tools #snapshot svg { transition: transform 460ms var(--gb-spring); }
+.tools #queue:active svg, .tools #speaker:active svg, .tools #board-toggle:active svg, .tools #aimee-ask:active svg, .tools #poll-open:active svg, .tools #camera:active svg, .tools #blur:active svg, .tools #share-screen:active svg, .tools #snapshot:active svg { transform: scale(.86); }
+.tools #queue:disabled, .tools #speaker:disabled, .tools #board-toggle:disabled, .tools #aimee-ask:disabled, .tools #poll-open:disabled, .tools #camera:disabled, .tools #blur:disabled, .tools #share-screen:disabled, .tools #snapshot:disabled { opacity: .45; }
+.tools #queue.raised, .tools #board-toggle[aria-pressed="true"], .tools #camera[aria-pressed="true"], .tools #blur[aria-pressed="true"],
+.tools #share-screen[aria-pressed="true"], .tools #aimee-ask[aria-expanded="true"] { background: rgba(47, 102, 232, .16); color: var(--blue); box-shadow: inset 0 0 0 1px rgba(47, 102, 232, .12); }
+
+/* the talk key is as tall as the pill: the buttons plus its 5 px padding */
+}
+@media (min-width: 761px) { :root { --lift: calc(clamp(12px, 3vh, 30px) + var(--key) + 16px); } }
+
+.controls { flex-wrap: nowrap; align-items: flex-end; gap: 16px; }
+.tools, #ptt {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1.5px 0 rgba(255, 255, 255, .9), 0 14px 30px -14px rgba(31, 45, 90, .38);
+  border: 0;
+}
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; padding: 5px; border-radius: calc(var(--key) / 2); min-width: 0; max-width: calc(100% - var(--key) - 16px); }
+.tools > :not([hidden]) { display: inline-flex; }
+
+/* inside the pill the tools are bare: no card of their own, a soft lozenge when they are on */
+.tools > button { background: transparent; box-shadow: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--blue); transition: background 260ms ease, color 260ms ease; }
+.tools > button svg { transition: transform 460ms var(--gb-spring); }
+.tools > button:active svg { transform: scale(.86); }
+.tools > button:disabled { opacity: .45; }
+.tools #queue.raised, .tools #board-toggle[aria-pressed="true"], .tools #camera[aria-pressed="true"], .tools #blur[aria-pressed="true"],
+.tools #share-screen[aria-pressed="true"], .tools #aimee-ask[aria-expanded="true"] { background: rgba(47, 102, 232, .16); color: var(--blue); box-shadow: inset 0 0 0 1px rgba(47, 102, 232, .12); }
+
+/* the talk key: round, alone, the words stay for screen readers and the tooltip */
+#ptt, #ptt.learned, #ptt.brief, #ptt.icon-only, #ptt.wordless {
+  width: var(--key); height: var(--key); min-width: var(--key); flex: 0 0 var(--key); padding: 0; gap: 0; border-radius: 50%; font-size: 0;
+  transition: transform 420ms var(--gb-spring), background 200ms, color 200ms;
+}
+#ptt::before, #ptt.icon-only::before, #ptt.wordless::before { width: 26px; height: 26px; }
+#ptt:active { transform: scale(.88); }
+#ptt.talking { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 14px 30px -14px rgba(31, 45, 90, .38); }
+
+@media (max-width: 760px) {
+  body[data-view="live"] .controls { flex-wrap: nowrap; align-items: flex-end; gap: 10px; padding: 0 12px; }
+  .tools { flex: 1 1 0; max-width: none; }
+  .tools #queue, .tools #speaker, .tools #board-toggle, .tools #aimee-ask, .tools #poll-open, .tools #camera, .tools #blur, .tools #share-screen, .tools #snapshot { flex: 0 0 44px; width: 44px; height: 44px; }
+  #ptt, #ptt.learned, #ptt.brief, #ptt.icon-only, #ptt.wordless { order: 0; width: 56px; height: 56px; min-width: 56px; flex: 0 0 56px; padding: 0; font-size: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tools button, .tools button svg, #ptt { transition-duration: 1ms; }
+}

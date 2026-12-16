@@ -13,7 +13,7 @@ body[data-board="on"][data-view="live"] .stage-meta { margin: 0 0 0 auto; }
 body[data-board="on"] .board { flex: 1 1 auto; min-height: 0; margin-top: 0; }
 .board, .person, .tab[data-tab="board"] { display: none; }  /* the classic page has no board (ADR 0047) */
 body[data-board="on"] .board { display: flex; }
-body[data-board="on"] .person:not([hidden]) { display: grid; }
+body[data-people="aside"] .person:not([hidden]) { display: grid; }
 body[data-board="on"] .tab[data-tab="board"] { display: inline-flex; }
 .board-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; flex: none; overflow-x: auto; overflow-y: hidden; padding: 5px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; touch-action: pan-x; }  /* always one line: it scrolls sideways instead of wrapping */
 .board-tools > * { flex: none; }
@@ -33,24 +33,24 @@ body[data-board="on"] .tab[data-tab="board"] { display: inline-flex; }
 .cursor span { margin-top: 12px; padding: 1px 8px; border-radius: 999px; background: hsl(var(--hue) 60% 40%); color: #fff; font-size: 12px; white-space: nowrap; }
 
 /* People: a wrapping row of round pictures. The words stay in the markup for screen readers and tests. */
-body[data-board="on"] .side .roster { margin: 0; }
-body[data-board="on"] .roster h2 { justify-content: center; font-size: 20px; }
-body[data-board="on"] .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-body[data-board="on"] .dots .tile { position: relative; cursor: pointer; border-radius: 50%; }
-body[data-board="on"] .dots .tile.picked { outline: 3px solid var(--blue); outline-offset: 3px; }
-body[data-board="on"] .dots .art { display: block; width: 46px; height: 46px; padding: 0; aspect-ratio: 1; background: none; }
-body[data-board="on"] .dots .art .avatar { width: 46px; height: 46px; font-size: 16px; }
-body[data-board="on"] .dots .pill { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
-body[data-board="on"] .dots .tags { position: absolute; top: -6px; right: -6px; display: flex; gap: 0; }
-body[data-board="on"] .dots :is(.badge, .state).icon { padding: 2px; margin: 0; box-shadow: 0 1px 3px rgba(20, 30, 60, .25); }
-body[data-board="on"] .dots :is(.badge, .state).icon svg { width: 11px; height: 11px; }
-body[data-board="on"] .dots .tags .state { position: absolute; top: 22px; right: 0; }  /* the raised hand sits at the lower right of the circle */
-body[data-board="on"] .dots .signal { position: absolute; left: -4px; bottom: -4px; height: 16px; padding: 2px 3px; gap: 1px; }
-body[data-board="on"] .dots .signal i { width: 3px; }
-body[data-board="on"] .dots .signal i:nth-child(1) { height: 4px; } body[data-board="on"] .dots .signal i:nth-child(2) { height: 7px; } body[data-board="on"] .dots .signal i:nth-child(3) { height: 10px; }
-body[data-board="on"] .dots .tile.speaking .art { box-shadow: none; }
-body[data-board="on"] .person { text-align: center; }
-body[data-board="on"] .person .actions { justify-content: center; }
+body[data-people="aside"] .side .roster { margin: 0; }
+body[data-people="aside"] .roster h2 { justify-content: center; font-size: 20px; }
+body[data-people="aside"] .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+body[data-people="aside"] .dots .tile { position: relative; cursor: pointer; border-radius: 50%; }
+body[data-people="aside"] .dots .tile.picked { outline: 3px solid var(--blue); outline-offset: 3px; }
+body[data-people="aside"] .dots .art { display: block; width: 46px; height: 46px; padding: 0; aspect-ratio: 1; background: none; }
+body[data-people="aside"] .dots .art .avatar { width: 46px; height: 46px; font-size: 16px; }
+body[data-people="aside"] .dots .pill { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
+body[data-people="aside"] .dots .tags { position: absolute; top: -6px; right: -6px; display: flex; gap: 0; }
+body[data-people="aside"] .dots :is(.badge, .state).icon { padding: 2px; margin: 0; box-shadow: 0 1px 3px rgba(20, 30, 60, .25); }
+body[data-people="aside"] .dots :is(.badge, .state).icon svg { width: 11px; height: 11px; }
+body[data-people="aside"] .dots .tags .state { position: absolute; top: 22px; right: 0; }  /* the raised hand sits at the lower right of the circle */
+body[data-people="aside"] .dots .signal { position: absolute; left: -4px; bottom: -4px; height: 16px; padding: 2px 3px; gap: 1px; }
+body[data-people="aside"] .dots .signal i { width: 3px; }
+body[data-people="aside"] .dots .signal i:nth-child(1) { height: 4px; } body[data-people="aside"] .dots .signal i:nth-child(2) { height: 7px; } body[data-people="aside"] .dots .signal i:nth-child(3) { height: 10px; }
+body[data-people="aside"] .dots .tile.speaking .art { box-shadow: none; }
+body[data-people="aside"] .person { text-align: center; }
+body[data-people="aside"] .person .actions { justify-content: center; }
 
 /* Full screen (ADR 0048): the stage card covers the page; the call buttons float above it, the speaker row is hidden. */
 .expand { position: absolute; top: 8px; right: 8px; z-index: 5; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 10px; background: rgba(255, 255, 255, .9); color: var(--ink); box-shadow: var(--shadow); }

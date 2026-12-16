@@ -3,6 +3,7 @@
 import { $, me, state } from "./state.js";
 import { t } from "./i18n.js";
 import { renderRoster } from "./roster.js";
+import { renderBoardMode } from "./board_mode.js";
 import { setTab } from "./tabs.js";
 
 const screens = new Map();  // person -> their shared screen (<video>) for their tile
@@ -42,7 +43,7 @@ function setScreen(user, track) {
     state.sharing.add(user);
   } else screens.delete(user);
   showBig();
-  if (state.last) renderRoster(state.last);
+  if (state.last) { renderBoardMode(state.last); renderRoster(state.last); }  // the people move to the right panel while a screen is shared (ADR 0107)
 }
 
 function paint() {

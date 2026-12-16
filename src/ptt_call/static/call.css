@@ -19,7 +19,6 @@
   .call-time { background: var(--bg); border-radius: 0 var(--radius) 0 var(--r); z-index: 5; }  /* the tab is cut in the page colour, like the panel's outside */
   .call-pill { background: var(--panel); }
   .call-time::before { background: radial-gradient(circle at 0 100%, transparent var(--r), var(--bg) calc(var(--r) + .5px)); }
-  body[data-side="closed"] #side-open { top: 28px; right: 192px; }  /* in the header row, left of the clock tab and right beside the link button */
   .top { padding-right: 150px; }
   body[data-side="closed"] .top { padding-right: 206px; }  /* and room for the button that opens the right panel */
   /* The header leaves room for the clock tab (150 px), also with the right panel closed. */

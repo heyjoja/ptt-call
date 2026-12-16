@@ -1,0 +1,137 @@
+/* The three panels as frosted glass, after Construct Design's "Alarm cards" (ADR 0098, 0099): glass slabs and cards over the page's
+   paint, each with a hairline rim that is bright where the light comes from, round glass keys, white words, and the accent
+   on what is chosen. The component draws its frost from a blurred copy of its picture; here the picture is a WebGL canvas,
+   so the browser's own backdrop blur does it. Computers only (from 761 px): a phone keeps its pale panels. */
+@media (min-width: 761px) {
+  :root {
+    --gl-fill: linear-gradient(165deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .07) 60%, rgba(255, 255, 255, .12));
+    --gl-light: linear-gradient(165deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .09) 60%, rgba(255, 255, 255, .13));
+    --gl-frost: blur(22px) brightness(.74) saturate(1.45);  /* darker than the component's: the paint here runs to near white, and the words are white */
+    --gl-tint: rgba(14, 38, 104, .3);  /* a navy cast under the glass so it frosts blue, not grey */
+    --gl-glow: inset 0 0 22px rgba(255, 255, 255, .1), inset 0 -18px 30px -20px rgba(0, 0, 0, .35);
+    --gl-lift: 0 18px 30px -22px rgba(0, 0, 0, .6);
+    --gl-key: rgba(255, 255, 255, .2);
+    --gl-on: color-mix(in srgb, #2f6bff 82%, #fff);  /* the accent: what is chosen */
+  }
+
+  /* the slabs: the rail, the main panel and the right panel */
+  .rail.panel, .side.panel, .main.panel {
+    position: relative; background: var(--gl-fill), var(--gl-tint); -webkit-backdrop-filter: var(--gl-frost); backdrop-filter: var(--gl-frost);
+    box-shadow: var(--gl-glow), var(--gl-lift); border-radius: 36px; color: #fff;
+  }
+  /* the cards on the right panel: lighter glass, no blur of their own */
+  .side .card, .side .qcard, .side .queue:empty::before, .side .notes-editor {
+    position: relative; background: var(--gl-light); box-shadow: var(--gl-glow); border-radius: 28px; color: #fff;
+  }
+  .side .queue:empty::before { color: rgba(255, 255, 255, .62); }
+  .side .card small, .side .qcard .pos { color: rgba(255, 255, 255, .6); }
+  .side .notes-editor:empty::before { color: rgba(255, 255, 255, .55); }
+  .side .notes-editor:focus-visible { box-shadow: var(--gl-glow), 0 0 0 2px var(--gl-on); }
+
+  /* the hairline rim: bright where the light comes from, nearly gone opposite */
+  .rail.panel::after, .side.panel::after, .main.panel::after, .side .card::after, .side .qcard::after, .side .notes-editor::after, .side .side-tabs::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1.2px; opacity: .8;
+    background: linear-gradient(150deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .2) 28%, rgba(255, 255, 255, .06) 58%, rgba(255, 255, 255, .45));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+
+  /* the main panel is the big slab: it lets the paint be seen, so it darkens and tints much less than the narrow ones */
+  .main.panel { background: var(--gl-fill), rgba(14, 38, 104, .08); -webkit-backdrop-filter: blur(22px) brightness(.92) saturate(1.3); backdrop-filter: blur(22px) brightness(.92) saturate(1.3); }
+  .main.panel::after { z-index: 6; }
+  /* the header's buttons sit close to the clock (12 px), and the button that opens the right panel is a round white button like its neighbours */
+  .top { padding-right: 100px; }
+  body[data-side="closed"] .top { padding-right: 152px; }  /* room for the round button that opens the panel */
+  /* the header row: every button on one line, the clock pill centred on the same line (ADR 0105, 0106) */
+  /* the header's buttons sit at a height that follows the window (3% of it, between 12 and 30 px), so the clock and the open-panel button follow the same expression */
+  .call-time { top: calc(clamp(12px, 3vh, 30px) - 12.6px); }
+  body[data-side="closed"] #side-open { top: clamp(12px, 3vh, 30px); right: 134px; width: 44px; height: 44px; border-radius: 50%; }
+  #side-open svg { width: 20px; height: 20px; }
+  .side .side-toggle { width: 40px; height: 40px; border-radius: 50%; }  /* the one inside the panel is round too */
+
+  /* the clock: no notch cut into the corner any more, just a glass pill */
+  .call-time { background: none; }
+  .call-time::before { display: none; }
+  .call-pill { background: var(--gl-fill), var(--gl-tint); -webkit-backdrop-filter: var(--gl-frost); backdrop-filter: var(--gl-frost); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .3); color: #fff; }
+  /* the words on the main panel carry no backing of their own: they sit straight on the glass, with a soft shadow for contrast (ADR 0102) */
+  body:not([data-board="on"]) .main .top > div:first-child { display: flex; padding: 6px 0; }
+  .main .top h1, .main .top .meeting-title { color: #fff; }  /* the header's words are the same with or without the whiteboard (ADR 0112) */
+  body:not([data-board="on"]) .main #stage-hint { color: rgba(255, 255, 255, .85); }
+
+  /* the right panel's titles and small text use the same type as the main panel's (ADR 0116): light titles, tight tracking,
+     the same soft shadow; the words under them at the same 62-70% white, weight 500 for the small labels */
+  .side > section > h2 { font-size: 30px; font-weight: 300; letter-spacing: -.035em; line-height: 1.1; text-shadow: 0 1px 16px rgba(0, 0, 0, .16); }
+  .side > section > .hint, .side .notes > .hint { font-size: 15.5px; font-weight: 500; letter-spacing: -.01em; line-height: 1.4; }
+  .side .card h3, .side .person h3 { font-size: 18px; font-weight: 300; letter-spacing: -.035em; line-height: 1.15; text-shadow: 0 1px 16px rgba(0, 0, 0, .16); }
+  .side .card small, .side .qcard .pos { font-size: 13px; font-weight: 500; letter-spacing: -.01em; }
+  .side .qcard .who { font-weight: 500; letter-spacing: -.01em; }
+  .side .side-tab { font-weight: 500; letter-spacing: -.01em; }
+
+  /* the main panel's titles in the component's type: light, tight, tabular numerals, soft shadow; small labels at 62% white (ADR 0100) */
+  .main .top h1 { font-size: 30px; font-weight: 300; letter-spacing: -.035em; line-height: 1.1; text-shadow: 0 1px 16px rgba(0, 0, 0, .16); }
+  .main .top .meta, .main .top .meeting-title { color: rgba(255, 255, 255, .62); font-weight: 500; letter-spacing: -.01em; }
+  body:not([data-board="on"]) .main #stage-title { font-size: clamp(30px, 5.2vh, 44px); font-weight: 300; letter-spacing: -.035em; line-height: 1.1; color: #fff; text-shadow: 0 1px 16px rgba(0, 0, 0, .3); }
+  body[data-board="on"] .main #stage-title { font-weight: 500; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, .3); }  /* the compact title with the whiteboard: same colour and shadow, a heavier weight at its small size (ADR 0112) */
+  body:not([data-board="on"]) .main #stage-hint { font-size: 15.5px; font-weight: 500; letter-spacing: -.01em; }
+  .call-pill { font-size: 22px; font-weight: 300; letter-spacing: -.035em; font-variant-numeric: tabular-nums; text-shadow: 0 1px 16px rgba(0, 0, 0, .16); }
+  .call-pill i { box-shadow: 0 0 0 4px rgba(255, 255, 255, .18); }
+  .main .stage-pill, .main .stage-timer, .main .stage-pill.pill { background: none; backdrop-filter: none; box-shadow: none; padding-left: 0; padding-right: 0; color: rgba(255, 255, 255, .85); font-weight: 500; letter-spacing: -.01em; text-shadow: 0 1px 10px rgba(0, 0, 0, .3); }
+  .main .stage-pill b { color: #fff; font-weight: 600; }
+
+
+  /* polls: on the main panel's own glass, with no card behind them; the options are glass keys with white words,
+     the bars in the accent, the counts soft white (ADR 0108) */
+  .poll-view { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; }  /* no card of its own: the main panel's glass is the background (ADR 0109) */
+  .poll-view .poll-head h2, .poll-view .poll-total { color: #fff; font-weight: 500; letter-spacing: -.01em; }
+  .poll-view .poll-status { background: rgba(255, 255, 255, .22); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+  .poll-view .poll-status.closed { background: rgba(0, 0, 0, .25); color: rgba(255, 255, 255, .75); }
+  .poll-view .poll-option { background: var(--gl-light); color: #fff; border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .25); }
+  .poll-view .poll-option:not(:disabled):hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4); }
+  .poll-view .poll-option.mine { box-shadow: inset 0 0 0 2px #fff, 0 6px 16px -8px #2f6bff; }
+  .poll-view .poll-label { color: #fff; font-weight: 500; }
+  .poll-view .poll-bar { background: rgba(0, 0, 0, .22); }
+  .poll-view .poll-bar i { background: linear-gradient(90deg, #bfe6ff, #fff); }
+  .poll-view .poll-count { color: rgba(255, 255, 255, .8); }
+  .poll-view .poll-note { color: rgba(255, 255, 255, .75); }
+  .poll-view .ghost { color: #fff; border-color: rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .08); }
+  .poll-view .ghost:hover { background: rgba(255, 255, 255, .18); }
+
+  /* the whiteboard view had its rows too close: room under the header (the clock is two lines tall there), and air between the speaker row, the tools and the board (ADR 0113) */
+  body[data-board="on"][data-view="live"] .stage { margin-top: 30px; gap: 16px; }
+  body[data-board="on"] .board { gap: 14px; }
+
+  /* words */
+  .side > section > h2 { color: #fff; font-weight: 500; letter-spacing: -.01em; text-shadow: 0 1px 16px rgba(0, 0, 0, .2); }
+  .side > section > .hint, .side .notes > .hint { color: rgba(255, 255, 255, .7); }
+
+  /* the tabs: a glass pill, the chosen one takes the accent */
+  .side .side-tabs { position: relative; background: var(--gl-key); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .3); }
+  .side .side-tab { color: rgba(255, 255, 255, .7); transition: background-color 420ms var(--gb-out, ease), color 420ms; }
+  .side .side-tab[aria-selected="true"] { background: var(--gl-on); color: #fff; box-shadow: 0 6px 16px -6px #2f6bff; }
+
+  /* round keys: the panel's toggle, the formatting tools, the buttons on cards, the rail's language button */
+  .side .side-toggle, .side .notes-bar .tool, .side .actions button, .side .qcard button, .rail .lang-button {
+    background: var(--gl-key); color: #fff; border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .3);
+    transition: transform 160ms var(--gb-out, ease), background-color 420ms;
+  }
+  .side .side-toggle:active, .side .notes-bar .tool:active, .side .actions button:active, .side .qcard button:active { transform: scale(.9); }
+  .side .card > button[data-action="cut"] { background: rgba(224, 72, 79, .32); color: #ffd7d9; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+  .side .ghost { color: #fff; border-color: rgba(255, 255, 255, .5); }
+  .side .notes-bar .tool[aria-pressed="true"] { background: var(--gl-on); outline: 0; }
+  .side .switch input { background: rgba(255, 255, 255, .3); }
+  .side .switch input:checked { background: var(--green); }
+  .side .rules-form { border-color: rgba(255, 255, 255, .25); }
+  .side .rules-form legend { color: #fff; }
+
+  /* the rail's language menu opens to the right, over the main panel: the rail must stand above it (each glass panel is its own stacking layer) */
+  .rail.panel { z-index: 40; }
+  .rail .lang-menu { z-index: 41; color: var(--ink); }  /* white menu: dark words (the rail's white words had made the second language invisible) */
+  .rail .lang-menu button { color: var(--ink); }
+  .rail .lang-menu button[aria-checked="true"] { color: var(--blue); }
+
+  /* the rail: its logo stays on a white disc, its red end button stays red */
+  .rail .logo { mix-blend-mode: normal; background: #fff; padding: 3px; }
+}
+@media (min-width: 761px) and (prefers-reduced-motion: reduce) {
+  .side .side-tab, .side .side-toggle, .side .notes-bar .tool, .side .actions button, .side .qcard button, .rail .lang-button { transition-duration: 1ms; }
+}

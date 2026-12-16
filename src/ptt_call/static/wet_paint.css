@@ -1,0 +1,10 @@
+/* The wet paint is the background of the whole page (ADR 0092, 0097), after Construct Design's "Wet paint". */
+html, body { background: transparent; }  /* the paint is the page's background; --bg stays on the page behind it */
+html { background: var(--bg); }
+.wet-paint { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--wp-still); }  /* the still gradient shows before the first frame, and for good if WebGL is refused */
+.wet-paint-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .5s ease; }
+.wet-paint-canvas[data-on="1"] { opacity: 1; }
+body[data-spotlight="on"] .tile.spot .art { background: none; }  /* ...and so does the spotlight card... */
+body[data-spotlight="on"] .main-scroll > .stage { visibility: hidden; }  /* ...so the stage that used to hide under it must not show through */
+@media (max-width: 760px) { .wet-paint { display: none; } }  /* a phone keeps its flat page: a full-screen WebGL loop would cost its battery */
+@media (prefers-reduced-motion: reduce) { .wet-paint-canvas { transition: none; } }

@@ -40,7 +40,7 @@ body[data-poll="on"] .tab[data-tab="poll"] { display: inline-flex; }
   body[data-poll="on"] .main-scroll > .roster { z-index: 6; }  /* the people stay over it */
   body[data-poll="on"] .roster .tile.spot { display: none; }  /* the poll is the spotlight */
   body[data-poll="on"] #stage-live > :not(.call-time) { visibility: hidden; }  /* what the poll covers must not show through its edges */
-  body[data-poll="on"] .board { display: none; }  /* the poll takes the whiteboard's place while it is open */
+  body[data-board="on"] .poll-view { display: none; }  /* the whiteboard takes the place while it is shown; the poll stays open and comes back when the board is hidden (ADR 0111) */
   /* With a shared screen too: the poll on the left, the screen on the right, the line between them draggable (ADR 0072). */
   body[data-poll="on"][data-screen="on"] .poll-view { right: calc(var(--m) + (100% - 2 * var(--m)) * (100 - var(--split, 50)) / 100 + 7px); }
   body[data-poll="on"][data-screen="on"] .screen-view { display: block; position: absolute; z-index: 1; inset: var(--head, 96px) var(--m) clamp(12px, 3vh, 30px) calc(var(--m) + (100% - 2 * var(--m)) * var(--split, 50) / 100 + 7px); }

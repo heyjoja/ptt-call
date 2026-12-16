@@ -48,7 +48,7 @@ body[data-duplex="true"] .stage-pill { display: none; }  /* nobody holds a floor
 #lobby[data-mode="choose"] .mode-create, #lobby[data-mode="create"] .mode-choose { display: none; }
 .mode-choose, .mode-create { display: grid; gap: 10px; }
 #join { display: grid; gap: 10px; }
-#lobby > label, #join label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+#lobby .lobby-form > label, #join label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 #notice { border: 0; border-radius: 20px; padding: 24px 28px; max-width: 360px; box-shadow: 0 20px 60px rgba(20, 30, 60, .3); }
 #notice::backdrop { background: rgba(20, 30, 60, .35); }
 #notice h2 { margin: 0 0 8px; font-size: 18px; }
@@ -94,10 +94,6 @@ body[data-duplex="true"] .stage-pill { display: none; }  /* nobody holds a floor
 
 .controls { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; position: absolute; left: 0; right: 0; bottom: clamp(12px, 3vh, 30px); z-index: 20; padding: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; margin: 0; }  /* floats over the bottom centre of the middle, with no box of its own: the list scrolls behind it (ADR 0039) */
 .controls > * { pointer-events: auto; }
-.ctl-side { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; flex: 1 1 0; min-width: 0; pointer-events: none; }  /* each half takes the same room, so the talk button is always in the exact middle, however many buttons each side shows */
-.ctl-side > * { pointer-events: auto; }
-.ctl-left { justify-content: flex-end; }
-.ctl-right { justify-content: flex-start; }
 .side-toggle { position: absolute; top: 12px; right: 12px; z-index: 25; display: flex; width: 40px; height: 36px; align-items: center; justify-content: center; border-radius: 12px; background: var(--card); color: var(--blue); box-shadow: var(--shadow); }  /* closes the panel it sits in; the twin in the middle opens it again */
 .side-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #side-open { display: none; }
@@ -184,3 +180,10 @@ body[data-side="closed"] .top { padding-right: 52px; }
 .art.has-video > :not(.cam) { position: relative; z-index: 1; }
 .art.has-video .avatar { visibility: hidden; }
 #camera[aria-pressed="true"] .cam-off, #camera[aria-pressed="false"] .cam-on { display: none; }  /* two icons: a camera while it is on, a crossed one while it is off */
+
+.mode-form { display: grid; gap: 8px; }
+.mode-opt { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.mode-opt input[type="radio"] { width: auto; margin-top: 4px; padding: 0; flex: none; }
+.mode-text { display: grid; gap: 2px; }
+.mode-text b { font-weight: 600; font-size: 14px; }
+.mode-text small { color: var(--muted); }

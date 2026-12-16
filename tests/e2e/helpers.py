@@ -58,6 +58,9 @@ class Client:
             self.page.fill(
                 "#new-claim", "2"
             )  # ...the E2E suite wants a short claim window
+            self.page.check(
+                "#new-mode-ptt"
+            )  # the suites test the floor; a new meeting starts open by default (ADR 0124)
             self.page.click("#create")  # creates the meeting and walks the creator in
             self.page.wait_for_function("document.body.dataset.view === 'live'")
             room = self.page.input_value("#room")

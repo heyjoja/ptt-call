@@ -8,6 +8,7 @@ const isMain = (m) => m.roles[me()] === "main";
 export function memberActions(m, user) {
   const buttons = [];
   if (m.guests?.includes(user) || m.reserved?.includes(user)) return buttons;  // a voice agent is not a person: no floor, no moderator role (ADR 0052)
+  if (user === me()) return buttons;  // nobody gives themselves the floor or a role from their own card (ADR 0115)
   if (isMod(m) && !m.duplex && user !== m.holder && user !== m.pending) buttons.push(actionButton(t("act.give"), { action: "give", target: user }, t("tip.give", { name: user })));
   if (isMain(m) && !m.roles[user]) buttons.push(actionButton(t("act.appoint"), { action: "appoint", target: user }, t("tip.appoint", { name: user })));
   if (isMain(m) && m.roles[user] === "moderator") buttons.push(actionButton(t("act.revoke"), { action: "revoke", target: user }, t("tip.revoke", { name: user })));

@@ -59,8 +59,10 @@ class Moderation:
 
     def _give(self, actor: str, cmd: Command, now: float) -> list[Event]:
         if (
-            self.room.duplex or cmd.target not in self.room.members
-        ):  # no floor to give; never queue someone absent
+            self.room.duplex
+            or cmd.target not in self.room.members
+            or cmd.target == actor
+        ):  # no floor to give; never queue someone absent; nobody gives it to themselves (ADR 0115)
             return []
         return self.room.floor.give(cmd.target, now)
 
