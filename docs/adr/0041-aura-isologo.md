@@ -19,3 +19,6 @@ The project is becoming Aura. The owner's `logo.png` shows soft, translucent, ov
 
 ## Links
 - Related: ADR 0031, 0040
+
+## Revision (2026-12-15)
+`static/logo.png` had grown back to the full 1408 px picture (558 KB). ADR 0128 replaced it with `static/logo.webp` (256 px, 6 KB).

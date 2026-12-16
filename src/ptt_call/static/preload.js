@@ -2,11 +2,9 @@
 // person start the call: the link does one thing at a time instead of two (ADR 0031).
 import { $ } from "./state.js";
 import { onLanguage, t } from "./i18n.js";
+import { slowLink } from "./link.js";
 
-const SLOW_START_MS = 2500;  // the page itself took this long to arrive: the link is slow, whatever it claims to be
-const link = navigator.connection || {};
-const slow = new URLSearchParams(location.search).has("slow") || link.saveData
-  || /^(slow-2g|2g|3g)$/.test(link.effectiveType || "") || performance.now() > SLOW_START_MS;
+const slow = slowLink();
 
 const lock = (on) => document.querySelectorAll(".mode-choose, .mode-create").forEach((part) => { part.inert = on; });
 let saying = "loading.slow", counted = null;  // the message and the progress now on screen, so a change of language can redraw them

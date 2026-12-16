@@ -11,6 +11,7 @@ import { listenForAimee } from "./aimee.js";
 import { watchCamera } from "./camera.js";
 import { watchScreens } from "./share.js";
 import { watchSaver } from "./saver.js";
+import { slowLink } from "./link.js";
 import { stopLevel, trackLevel } from "./mic_level.js";
 
 const players = new Map();  // track sid -> { el, track } for every speaker we hear
@@ -58,6 +59,8 @@ const roomOptions = (bitrate) => ({
   publishDefaults: { audioPreset: { maxBitrate: bitrate }, red: false, dtx: true, forceStereo: false },
   audioCaptureDefaults: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
   videoCaptureDefaults: { resolution: { width: 640, height: 480, frameRate: 24 } },  // small thumbnails: more would only cost bandwidth
+  adaptiveStream: slowLink(),  // only on a slow link do viewers get the layer their tile needs; on a good one, the best (ADR 0128)
+  dynacast: true,  // the sender stops encoding layers nobody is watching: nobody loses quality
 });
 
 export async function connectAudio({ url, token, bitrate = 16000 }) {

@@ -6,6 +6,7 @@
 - When a meeting is created the creator chooses how it starts: "Micrófono abierto" (the default) or "Pulsar para hablar"; the choice is saved with the meeting (ADR 0124).
 
 ### Changed
+- Lighter on slow links: the logo is a 6 KB WebP instead of a 551 KB PNG (the first page falls from about 720 KB to about 170 KB), and on a slow link only (data saver, 2g/3g or a slow start) each viewer receives the video layer its tile needs; on a good link everyone keeps the best quality. The sender stops encoding layers nobody watches (`dynacast`). One shared test of what a slow link is, in `link.js` (ADR 0128).
 - The entering screen is now an announce pill that says a different phrase (over a thousand per language, Spanish and English) for 4 seconds before the meeting shows; the Lottie animation (`animation/loading.html`) and its route were removed (ADR 0126).
 - The start form's sections have bigger headings (22 px bold) and more air between them, so each thing asked for reads as its own block (ADR 0122).
 - The start form's fields have the same clear glass as the microphone and camera keys (ADR 0121).
