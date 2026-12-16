@@ -52,7 +52,7 @@ def test_the_page_and_the_app_files_are_always_checked_for_changes(
     assert client.get(path).headers["cache-control"] == "no-cache"
 
 
-@pytest.mark.parametrize("path", [*VENDOR_FILES, "/static/sound/radio.ogg"])
+@pytest.mark.parametrize("path", [*VENDOR_FILES, "/static/sound/aura.ogg"])
 def test_libraries_fonts_and_sounds_are_kept_for_a_day(
     client: TestClient, path: str
 ) -> None:
@@ -112,7 +112,7 @@ def test_the_manifest_lists_what_a_call_needs_with_the_real_sizes(
     files = {f["url"]: f["bytes"] for f in res.json()["files"]}
     assert res.headers["cache-control"] == "no-cache"
     assert "/static/vendor/livekit-client.umd.js" in files
-    assert {"/static/sound/radio.ogg", "/static/sound/radio.mp3"} <= files.keys()
+    assert {"/static/sound/aura.ogg", "/static/sound/aura.mp3"} <= files.keys()
     assert not any(
         url.endswith((".woff2", ".css")) for url in files
     )  # lite mode has no fonts
@@ -129,8 +129,8 @@ def test_the_manifest_also_says_how_much_actually_travels(client: TestClient) ->
     library = files["/static/vendor/livekit-client.umd.js"]
     assert library["packed"] < library["bytes"] / 3
     assert (
-        files["/static/sound/radio.ogg"]["packed"]
-        == files["/static/sound/radio.ogg"]["bytes"]
+        files["/static/sound/aura.ogg"]["packed"]
+        == files["/static/sound/aura.ogg"]["bytes"]
     )  # already compressed
 
 

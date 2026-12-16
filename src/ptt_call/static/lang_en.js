@@ -44,7 +44,7 @@ export const en = {
   "create.note": "Everyone will see these rules. They cannot be changed once the meeting starts.",
   "create.start": "Start the meeting",
   "create.back": "Back",
-  "entering.text": "Entering the meeting…",
+  "entering.text": "Entering…",
   "sound.enable": "Tap to enable sound",
   "stage.speaking": "Speaking:",
   "holder.nobody": "nobody",

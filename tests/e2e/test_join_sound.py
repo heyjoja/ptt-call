@@ -1,4 +1,4 @@
-"""E2E: the radio sound plays when I enter and when someone else enters (ADR 0022)."""
+"""E2E: the Aura sound plays when I enter and when someone else enters (ADR 0022)."""
 
 import pytest
 from playwright.sync_api import Browser

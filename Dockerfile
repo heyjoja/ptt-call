@@ -14,9 +14,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 
-# The app: the package (with its static files) and the entering animation the server reads from /app/animation.
+# The app: the package, with its static files.
 COPY src ./src
-COPY animation ./animation
 RUN uv sync --locked --no-dev
 
 # Meetings are saved under /data (one folder per meeting); it holds real names: mount a volume, never ship it.

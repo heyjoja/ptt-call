@@ -40,7 +40,7 @@ def call_files() -> dict[str, list[dict[str, object]]]:
     """What a call needs besides the page: the audio library and the join sound, with their sizes (ADR 0031)."""
     paths = [
         STATIC / "vendor" / "livekit-client.umd.js",
-        *sorted((STATIC / "sound").glob("radio.*")),
+        *sorted((STATIC / "sound").glob("aura.*")),
     ]
     return {
         "files": [

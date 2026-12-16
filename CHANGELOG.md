@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 ### Added
+- `class.md` and `startup.md`: assessments of what would be added to use ptt-call for classes and for startups, with a smallest first step each (ADR 0125, proposed, nothing built).
 - When a meeting is created the creator chooses how it starts: "Micrófono abierto" (the default) or "Pulsar para hablar"; the choice is saved with the meeting (ADR 0124).
 
 ### Changed
+- The entering screen is now an announce pill that says a different phrase (over a thousand per language, Spanish and English) for 4 seconds before the meeting shows; the Lottie animation (`animation/loading.html`) and its route were removed (ADR 0126).
 - The start form's sections have bigger headings (22 px bold) and more air between them, so each thing asked for reads as its own block (ADR 0122).
 - The start form's fields have the same clear glass as the microphone and camera keys (ADR 0121).
 - The start form's placeholders are smaller and light, 13 px at weight 300 (ADR 0120).

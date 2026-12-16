@@ -31,11 +31,15 @@
 <link rel="stylesheet" href="/static/wet_paint.css">
 <link rel="stylesheet" href="/static/glass_panels.css">
 <link rel="stylesheet" href="/static/lobby_lull.css">
+<link rel="stylesheet" href="/static/announce_pill.css">
 </head>
 <body data-view="lobby">
 <div id="entering" class="entering" hidden role="status" aria-live="polite">
-  <iframe id="entering-frame" title="" aria-hidden="true" tabindex="-1"></iframe>
-  <p id="entering-text" data-i18n="entering.text">Entering the meeting…</p>
+  <div class="anp-pill">
+    <span id="entering-phrase" aria-hidden="true"></span>
+    <span class="anp-sep" aria-hidden="true"></span>
+    <span class="anp-act"><span data-i18n="entering.text">Entering…</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6.8 2.8 10 6l-3.2 3.2"/></svg></span>
+  </div>
 </div>
 <div class="app">
   <aside class="rail panel" aria-label="Aura">

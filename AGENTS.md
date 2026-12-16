@@ -32,7 +32,7 @@ ptt-call — push-to-talk calling. (Fill in stack, commands and layout as they a
 - All documentation is written in English — ADRs, `consciousness.md`, `CHANGELOG.md`, `AGENTS.md`, READMEs, code comments — no matter which language the user speaks or writes in. Reply to the user in their language; document in English.
 
 ## Entering screen
-- `animation/loading.html` is the screen shown while someone enters a meeting; the app serves it from that folder, so replace the file there. It must expose a Lottie object named `anim` that fires `loopComplete` (the page waits for the end of a turn). The shared E2E server sets `PTT_LOADING_ANIMATION=0` to keep the suite fast; `tests/e2e/test_entering.py` runs its own server with it on.
+- While someone enters a meeting the page shows an announce pill (Construct Design) with a random phrase for 4 seconds (ADR 0126). The phrases are templates x things in `src/ptt_call/static/phrases_en.js` and `phrases_es.js` (over a thousand each; `tests/test_phrases.py` checks it). The old `animation/loading.html` is gone. The shared E2E server sets `PTT_LOADING_ANIMATION=0` to keep the suite fast; `tests/e2e/test_entering.py` runs its own server with it on.
 
 ## Text the person reads
 - Every visible text is a message in `src/ptt_call/static/lang_en.js` and `lang_es.js` (same keys). In the page use `data-i18n` or `data-i18n-attr`; in code use `t("key", {values})`. `tests/test_i18n_files.py` fails if the files drift, a key is missing or unused, or text is left outside the messages. Never put words in a CSS class or CSS `content`.

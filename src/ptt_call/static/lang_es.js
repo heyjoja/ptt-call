@@ -44,7 +44,7 @@ export const es = {
   "create.note": "Todos verán estas reglas. No se pueden cambiar cuando la reunión empiece.",
   "create.start": "Empezar la reunión",
   "create.back": "Atrás",
-  "entering.text": "Entrando a la reunión…",
+  "entering.text": "Entrando…",
   "sound.enable": "Toca para activar el sonido",
   "stage.speaking": "Hablando:",
   "holder.nobody": "nadie",

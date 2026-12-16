@@ -6,7 +6,7 @@ from typing import Annotated, Any
 
 from fastapi import FastAPI
 from fastapi import Path as PathParam
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
@@ -14,9 +14,6 @@ from ptt_call.protocol import NAME
 from ptt_call.shell import STATIC, call_files, modules, render_worker
 
 INDEX = STATIC / "index.html"
-ANIMATION = (
-    Path(__file__).parents[2] / "animation" / "loading.html"
-)  # the screen shown while someone enters (ADR 0036)
 KEPT = {
     "vendor",
     "sound",
@@ -37,7 +34,7 @@ def render_index() -> str:
     links = "".join(f'<link rel="modulepreload" href="{url}">\n' for url in modules())
     on = (
         os.environ.get("PTT_LOADING_ANIMATION", "1") != "0"
-    )  # the entering animation can be switched off
+    )  # the entering screen can be switched off
     meta = f'<meta name="ptt-loading" content="{"on" if on else "off"}">\n'
     return INDEX.read_text().replace("</head>", meta + links + "</head>", 1)
 
@@ -66,12 +63,6 @@ def add_pages(app: FastAPI) -> None:
 
 def add_support_files(app: FastAPI) -> None:
     """What the page asks for besides itself: the slow-link manifest and the service worker (ADR 0031)."""
-
-    @app.get("/animation/loading.html")
-    async def animation() -> Response:
-        if not ANIMATION.is_file():
-            return Response(status_code=404)  # the page carries on without it
-        return FileResponse(ANIMATION, headers=FRESH)
 
     @app.get("/preload.json")
     async def preload() -> JSONResponse:

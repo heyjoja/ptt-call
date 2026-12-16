@@ -1,0 +1,25 @@
+/* The entering screen: an announce pill (Construct Design) in the app's blues. Its motion and timing are the
+   component's own: only the colours, the font and the size follow the app (ADR 0126). */
+@property --anp-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.entering { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 0 16px;
+  background: linear-gradient(165deg, #0a1a3c, #1b44a6 62%, #2f6bff); }
+.entering[hidden] { display: none; }
+.anp-pill { --c1: #6f9bff; --c2: #bfe6ff; --c3: #f4f7fb; --lap: 3s; position: relative; display: inline-flex; align-items: center; gap: .6em;
+  font-size: clamp(14px, 4vw, 20px); min-height: 2.5em; padding: 0 1.1em; border-radius: 999px; max-width: 100%;
+  background: #0b1530; color: #f4f7fb; font-family: inherit; font-weight: 450; letter-spacing: -.005em; line-height: 1.2; isolation: isolate; }
+.anp-pill::before, .anp-pill::after { content: ""; position: absolute; border-radius: inherit; pointer-events: none; animation: anp-spin var(--lap) linear infinite; }
+.anp-pill::before { inset: 0; padding: 1px; z-index: -1;
+  background: conic-gradient(from var(--anp-a), color-mix(in srgb, var(--c1) 30%, transparent), var(--c1) 9%, var(--c2) 17%, var(--c3) 24%,
+    color-mix(in srgb, var(--c3) 12%, transparent) 33%, color-mix(in srgb, var(--c1) 20%, transparent) 60%, color-mix(in srgb, var(--c1) 30%, transparent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.anp-pill::after { inset: -7px; z-index: -2; opacity: .5; filter: blur(10px);
+  background: conic-gradient(from var(--anp-a), transparent, color-mix(in srgb, var(--c1) 55%, transparent) 9%, color-mix(in srgb, var(--c2) 40%, transparent) 17%, transparent 30%); }
+@keyframes anp-spin { to { --anp-a: 360deg; } }
+.anp-sep { width: 3px; height: 3px; border-radius: 50%; background: #8fa6d6; flex: none; }
+.anp-act { display: inline-flex; align-items: center; gap: .4em; font-weight: 500; flex: none;
+  background: linear-gradient(90deg, var(--c2), color-mix(in srgb, var(--c1) 55%, var(--c2))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.anp-act svg { width: .9em; height: .9em; fill: none; stroke: var(--c2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.anp-swap { animation: anp-in .35s ease-out; }
+@keyframes anp-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (max-width: 600px) { .anp-pill { padding: .7em 1.1em; border-radius: 1.6em; flex-wrap: wrap; justify-content: center; text-align: center; } .anp-sep { display: none; } }
+@media (prefers-reduced-motion: reduce) { .anp-pill::before, .anp-pill::after, .anp-swap { animation: none; } }
